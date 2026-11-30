@@ -155,7 +155,7 @@ for n_ev in (1, 3, 4, 6):
     hrefs = re.findall(r'href="index\.html#([0-9A-Za-z]+)-C-rev3dn"', page)
     if not ("http" not in body and "**" not in body and "](" not in body and "持有中" not in body and "觀察日收盤" not in body
             and all(f"{e['name']} {e['id']}" in body for e in order) and all(e["reason"] in body for e in order if e["action"] == "sell")
-            and f"資料日期：{det['updated']}" in body and f"買進 {nb} 檔、賣出 {len(order) - nb} 檔" in title
+            and f"資料日期：{det['updated']}" in body and title == f"{det['month']} 買賣訊號：買進 {nb} 檔、賣出 {len(order) - nb} 檔"
             and click == f"{U}signals.html" and [a["url"] for a in acts] == want and len(acts) <= 3
             and all(a["action"] == "view" for a in acts) and hrefs == [e["id"] for e in order]):
         bad6.append(n_ev)

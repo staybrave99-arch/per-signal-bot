@@ -140,7 +140,7 @@ def build_summary(res, pages_url):
              "策略：C 買進 ＋ 營收衰退＋連2跌逾10% 賣出", "",
              f"🟢 買進 {len(buys)} 檔"] + ([item(e) for e in buys] or ["- 無"]) + [
              "", f"🔴 賣出 {len(sells)} 檔"] + ([item(e) for e in sells] or ["- 無"])
-    title = f"{res['month']} 轉折訊號：買進 {len(buys)} 檔、賣出 {len(sells)} 檔"
+    title = f"{res['month']} 買賣訊號：買進 {len(buys)} 檔、賣出 {len(sells)} 檔"
     if pages_url == "/":
         return title, chr(10).join(lines), None, []
     click = f"{pages_url}signals.html"
@@ -166,7 +166,7 @@ def signals_page(res):
             + '<span class="go">買賣點圖 ›</span></a>' for e in evs)
     return f"""<!doctype html>
 <html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{res['month']} 轉折訊號</title>
+<title>{res['month']} 買賣訊號</title>
 <style>
 :root {{ --bg:#f6f6f3; --surface:#fcfcfb; --ink:#0b0b0b; --ink2:#52514e; --line:#e8e7e1; --buy:#d03b3b; --sell:#2a78d6; color-scheme: light; }}
 @media (prefers-color-scheme: dark) {{ :root {{ --bg:#0d0d0d; --surface:#1a1a19; --ink:#f0efec; --ink2:#c3c2b7; --line:#2c2c2a; --buy:#e66767; --sell:#3987e5; color-scheme: dark; }} }}
@@ -188,7 +188,7 @@ h2.buy {{ color: var(--buy); }} h2.sell {{ color: var(--sell); }}
 .none {{ color: var(--ink2); margin: 0; }}
 .all {{ color: var(--ink2); font-size: .9rem; }}
 </style></head><body><main>
-<header><h1>{res['month']} 轉折訊號</h1><p class="meta">資料日期 {res['updated']}・策略 C 買進 ＋ 營收衰退＋連2跌逾10% 賣出</p></header>
+<header><h1>{res['month']} 買賣訊號</h1><p class="meta">資料日期 {res['updated']}・策略 C 買進 ＋ 營收衰退＋連2跌逾10% 賣出</p></header>
 <section><h2 class="buy">🟢 買進 {len(buys)} 檔</h2>{rows(buys, "buy")}</section>
 <section><h2 class="sell">🔴 賣出 {len(sells)} 檔</h2>{rows(sells, "sell")}</section>
 <p class="all"><a href="index.html">全部個股買賣點圖</a></p>
