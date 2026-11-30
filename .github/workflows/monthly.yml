@@ -1,0 +1,91 @@
+# 每月觀察日後偵測「策略 C ＋ 營收衰退＋連2跌逾10%」的買賣動作，ntfy 通知並更新 GitHub Pages 買賣點圖
+name: monthly-signal
+on:
+  schedule:
+    # 台灣時間每月 17～25 日 21:30（UTC 13:30）。觀察日是 17 日（休市順延），
+    # 程式先確認本月觀察日已有收盤、且 state.json 記錄本月尚未處理，才抓資料；處理過的月份當天就結束（不到 1 分鐘）
+    - cron: "30 13 17-25 * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "本月重跑（忽略 state.json）"
+        type: boolean
+        default: false
+      dry_run:
+        description: "只計算、不發通知、不寫 state"
+        type: boolean
+        default: false
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: monthly-signal
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/checkout@v4
+      - name: 取得私有資料 repo（個股原始資料）
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ vars.DATA_REPO }}
+          path: data
+          ssh-key: ${{ secrets.DATA_DEPLOY_KEY }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: 抓資料、偵測訊號、通知
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          FINMIND_TOKEN: ${{ secrets.FINMIND_TOKEN }}
+          PAGES_URL: ${{ vars.PAGES_URL }}
+        run: python run_monthly.py ${{ inputs.force && '--force' || '' }} ${{ inputs.dry_run && '--dry-run' || '' }}
+      - name: 是否產生新網頁
+        id: site
+        run: if [ -f site/index.html ]; then echo "built=true" >> "$GITHUB_OUTPUT"; fi
+      - name: 增量更新的資料存回私有 repo
+        if: steps.site.outputs.built == 'true' && !inputs.dry_run
+        working-directory: data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet && exit 0
+          git commit -m "資料更新 $(TZ=Asia/Taipei date +%F)"
+          git push
+      - name: 存回 state.json
+        if: steps.site.outputs.built == 'true' && !inputs.dry_run
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add state.json
+          git diff --cached --quiet && exit 0
+          git commit -m "處理 $(TZ=Asia/Taipei date +%Y-%m) 觀察日"
+          git pull --rebase
+          git push
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.site.outputs.built == 'true'
+        with:
+          path: site
+      - uses: actions/deploy-pages@v4
+        if: steps.site.outputs.built == 'true'
+      - name: 失敗通知
+        if: failure()
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          python - <<'EOF'
+          import json, os, urllib.request
+          body = json.dumps({"topic": os.environ["NTFY_TOPIC"], "title": "買賣訊號排程執行失敗",
+                             "message": "GitHub Actions 執行失敗，請查看紀錄。", "tags": ["warning"],
+                             "actions": [{"action": "view", "label": "查看紀錄", "url": os.environ["RUN_URL"]}]}).encode()
+          urllib.request.urlopen(urllib.request.Request("https://ntfy.sh", data=body, headers={"Content-Type": "application/json"}), timeout=30)
+          EOF

@@ -1,0 +1,428 @@
+<title>轉折買賣點檢查</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* 版面：規則說明 → 個股／買進／賣出切換 → 結論數字 → 股價走勢（買賣點＋持有區間）＋逐月狀態列 → 交易明細 */
+:root {
+  --bg: #f6f6f3; --surface: #fcfcfb; --ink: #0b0b0b; --ink2: #52514e; --muted: #898781;
+  --grid: #e1e0d9; --axis: #c3c2b7; --line: #e8e7e1; --mid: #f0efec;
+  --price: #2a78d6; --buy: #eb6834; --sell: #6250d6; --hold: rgb(235 104 52 / .10);
+  --up: #d03b3b; --down: #007a3d;      /* 報酬：台股慣例紅漲綠跌 */
+  --st-u: #f3c7c0; --st-d: #c9daf3; --st-m: #e4e3dd;
+  --chip: #ecebe6; --chip-on: #0b0b0b; --chip-on-ink: #fcfcfb;
+  --f-body: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", system-ui, sans-serif;
+  --f-num: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0d0d0d; --surface: #1a1a19; --ink: #f0efec; --ink2: #c3c2b7; --muted: #898781;
+  --grid: #2c2c2a; --axis: #383835; --line: #2c2c2a; --mid: #262624;
+  --price: #3987e5; --buy: #d95926; --sell: #9085e9; --hold: rgb(217 89 38 / .16);
+  --up: #e66767; --down: #2fb560; --st-u: #6b3430; --st-d: #2b4566; --st-m: #3a3936;
+  --chip: #262624; --chip-on: #f0efec; --chip-on-ink: #1a1a19; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0d0d0d; --surface: #1a1a19; --ink: #f0efec; --ink2: #c3c2b7; --muted: #898781;
+  --grid: #2c2c2a; --axis: #383835; --line: #2c2c2a; --mid: #262624;
+  --price: #3987e5; --buy: #d95926; --sell: #9085e9; --hold: rgb(217 89 38 / .16);
+  --up: #e66767; --down: #2fb560; --st-u: #6b3430; --st-d: #2b4566; --st-m: #3a3936;
+  --chip: #262624; --chip-on: #f0efec; --chip-on-ink: #1a1a19; color-scheme: dark }
+
+body { background: var(--bg); color: var(--ink); font-family: var(--f-body); line-height: 1.6;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 28px 48px; }
+.wrap { max-width: 1120px; margin: 0 auto; display: grid; gap: 18px; }
+.num { font-family: var(--f-num); font-variant-numeric: tabular-nums; }
+h1 { font-size: 1.6rem; line-height: 1.25; margin: 0; text-wrap: balance; }
+h2 { font-size: 1.02rem; margin: 0; }
+.lede { margin: 6px 0 0; color: var(--ink2); max-width: 74ch; }
+.rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+.rule { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; font-size: .88rem; }
+.rule[aria-current="true"] { border-color: var(--buy); box-shadow: inset 3px 0 0 var(--buy); }
+.rule { cursor: pointer; transition: border-color .15s; }
+.rule:hover { border-color: var(--axis); }
+.rule[aria-current="true"]:hover { border-color: var(--buy); }
+.rule:focus-visible { outline: 2px solid var(--price); outline-offset: 2px; }
+.rule .pick { float: right; font-size: .72rem; color: var(--muted); }
+.rule[aria-current="true"] .pick { color: var(--buy); font-weight: 700; }
+.rule b { font-weight: 700; }
+.rule .row { display: block; margin-top: 4px; }
+.rule .row span:first-child { display: inline-block; color: var(--ink2); min-width: 3.4em; }
+.rule .row .num { margin-right: 4px; }
+.controls { display: flex; flex-wrap: wrap; gap: 14px 28px; background: var(--surface); padding: 14px 16px; border: 1px solid var(--line); border-radius: 8px; }
+.ctl > label { display: block; font-size: .8rem; color: var(--ink2); margin-bottom: 6px; letter-spacing: .02em; }
+.ctl-stock { flex-basis: 100%; }   /* 個股獨立一列，放在價格刻度下方、緊鄰圖表 */
+.pick-stock { display: flex; gap: 4px; align-items: center; }
+.pick-stock select { font: inherit; font-size: .9rem; padding: 5px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); min-width: 0; max-width: 100%; }
+.pick-stock button { font: inherit; font-size: 1rem; line-height: 1; border: 0; width: 30px; height: 30px; border-radius: 999px; background: var(--chip); color: var(--ink); cursor: pointer; }
+.pick-stock select:focus-visible, .pick-stock button:focus-visible { outline: 2px solid var(--price); outline-offset: 2px; }
+.ctl > span { display: block; font-size: .8rem; color: var(--ink2); margin-bottom: 6px; letter-spacing: .02em; }
+.seg { display: flex; flex-wrap: wrap; gap: 4px; }
+.seg button { font: inherit; font-size: .85rem; border: 0; padding: 5px 11px; border-radius: 999px; background: var(--chip); color: var(--ink); cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--chip-on); color: var(--chip-on-ink); }
+.seg button:focus-visible { outline: 2px solid var(--price); outline-offset: 2px; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+.kpi { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; min-width: 0; }
+.kpi .k { font-size: .78rem; color: var(--ink2); }
+.kpi .v { font-size: 1.45rem; font-weight: 500; line-height: 1.25; margin-top: 2px; font-family: var(--f-num); }
+.kpi .s { font-size: .76rem; color: var(--muted); margin-top: 2px; }
+.up { color: var(--up); } .down { color: var(--down); }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 16px; min-width: 0; }
+.card-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 16px; margin-bottom: 8px; }
+.card-head p { margin: 2px 0 0; font-size: .82rem; color: var(--ink2); max-width: 80ch; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: .78rem; color: var(--ink2); align-items: center; }
+.legend svg { vertical-align: middle; margin-right: 4px; }
+.sw { display: inline-block; width: 14px; height: 10px; border-radius: 2px; vertical-align: middle; margin-right: 4px; }
+.chart { position: relative; }
+.chart svg { display: block; width: 100%; overflow: visible; }
+.chart text { fill: var(--muted); font-family: var(--f-num); font-size: 11px; }
+.chart text.lab { fill: var(--ink2); font-family: var(--f-body); font-size: 11.5px; }
+.chart text.mk { fill: #fff; font-family: var(--f-body); font-size: 10px; font-weight: 700; }
+.tip { position: absolute; pointer-events: none; background: var(--surface); color: var(--ink); border: 1px solid var(--axis);
+  border-radius: 6px; padding: 8px 10px; font-size: .8rem; line-height: 1.5; box-shadow: 0 4px 14px rgb(0 0 0 / .12); min-width: 210px; z-index: 5; }
+.tip .t { font-weight: 700; margin-bottom: 2px; }
+.tip .r { display: flex; justify-content: space-between; gap: 14px; }
+.tip .r span:first-child { color: var(--ink2); }
+.tbl-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .85rem; white-space: nowrap; }
+th, td { padding: 7px 7px; text-align: right; border-bottom: 1px solid var(--line); }
+th { font-weight: 500; color: var(--ink2); font-size: .78rem; }
+th:first-child, td:first-child { text-align: left; }
+.pill { font-size: .72rem; padding: 0 7px; border-radius: 999px; border: 1px solid currentColor; color: var(--buy); margin-left: 6px; }
+.exit-note { margin: -6px 0 0; font-size: .86rem; color: var(--ink2); max-width: 90ch; }
+.exit-note b { color: var(--ink); }
+td.reason { text-align: left; color: var(--ink2); font-size: .8rem; }
+.notes { font-size: .82rem; color: var(--ink2); }
+.notes ul { margin: 6px 0 0; padding-left: 1.2em; display: grid; gap: 4px; max-width: 86ch; }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>轉折買賣點檢查</h1>
+    <p class="lede">在股價走勢上標出三種轉折策略的實際買進與賣出點，下方逐月列出 EPS 趨勢與股價方向，方便核對每個訊號的由來。</p>
+  </header>
+
+  <section class="rules" aria-label="策略規則">
+    <div class="rule" id="rule-A"><b>策略 A：上升趨勢中股價連跌兩期</b>
+      <div class="row"><span>買進</span><span class="num">EPS↑股價↓ → EPS↑股價↓</span>（EPS 上升：最新與前一份財報）</div>
+      <div class="row"><span>反邏輯</span><span class="num">EPS↓股價↑ → EPS↓股價↑</span>（EPS 下降：最新與前一份財報；股價連漲兩期）</div></div>
+    <div class="rule" id="rule-B"><b>策略 B：上升趨勢中股價由跌轉漲</b>
+      <div class="row"><span>買進</span><span class="num">股價↓ → EPS↑股價↑</span>（EPS 上升：只看最新財報）</div>
+      <div class="row"><span>反邏輯</span><span class="num">股價↑ → EPS↓股價↓</span>（EPS 下降：只看最新財報；股價由漲轉跌）</div></div>
+    <div class="rule" id="rule-C"><b>策略 C：獲利止跌、股價急跌</b>
+      <div class="row"><span>買進</span><span class="num">股價不漲 → EPS非↓股價↓</span>（EPS 最新財報為上升或不明，且最近兩季不是都低於去年同季；前一期股價跌或持平、本期跌超過 5%）</div>
+      <div class="row"><span>反邏輯</span><span class="num">股價不跌 → EPS非↑股價↑</span>（EPS 最新財報為下降或不明；前一期漲或持平、本期漲超過 5%）</div></div>
+  </section>
+  <p class="exit-note" id="exit-note"></p>
+
+  <section class="controls" aria-label="選擇">
+    <div class="ctl"><span>賣出規則</span><div class="seg" id="c-exit"></div></div>
+    <div class="ctl"><span>價格刻度</span><div class="seg" id="c-scale"></div></div>
+    <div class="ctl ctl-stock"><label for="c-stock-sel">個股</label><div class="pick-stock"><button type="button" id="stk-prev" aria-label="上一檔">‹</button><select id="c-stock-sel"></select><button type="button" id="stk-next" aria-label="下一檔">›</button></div></div>
+  </section>
+
+  <section class="kpis" id="kpis" aria-live="polite"></section>
+
+  <section class="card">
+    <div class="card-head">
+      <div><h2 id="chart-title"></h2><p>實心標記＝實際成交；空心標記＝符合條件但沒有動作（已持有時的買訊；空手時符合賣出條件）。持有 12 個月與回落停損需要持倉才有定義，只標實際賣出。橘色底＝持有期間。</p></div>
+      <div class="legend">
+        <span><svg width="14" height="14" viewBox="-7 -7 14 14"><path d="M0,-6 L6,5 L-6,5 Z" fill="var(--buy)"/></svg>買進</span>
+        <span><svg width="14" height="14" viewBox="-7 -7 14 14"><path d="M0,6 L6,-5 L-6,-5 Z" fill="var(--sell)"/></svg>賣出</span>
+        <span><svg width="14" height="14" viewBox="-7 -7 14 14"><path d="M0,-6 L6,5 L-6,5 Z" fill="none" stroke="var(--buy)" stroke-width="1.5"/></svg>未動作訊號</span>
+        <span><i class="sw" style="background:var(--hold);outline:1px solid var(--buy)"></i>持有期間</span>
+      </div>
+    </div>
+    <div class="chart" id="chart"></div>
+    <div class="legend" style="margin-top:6px">
+      <span>狀態列：</span><span><i class="sw" style="background:var(--st-u)"></i>↑ 上升／上漲</span><span><i class="sw" style="background:var(--st-d)"></i>↓ 下降／下跌</span><span><i class="sw" style="background:var(--st-m)"></i>EPS 趨勢不明／近兩季一升一降／股價 ±5% 內持平</span><span>「近兩季 EPS」藍色＝最近兩季單季EPS 都低於去年同季；「營收衰退」藍色＝近 3 個月營收年增率連續 4 個月低於 −5%（與賣出規則的營收衰退相同）、紅色＝連續 4 個月高於 +5%、灰色＝其他或資料不足</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><div><h2>交易明細</h2><p>報酬含現金股利與股票股利（除權息參考價還原），不含手續費與交易稅。</p></div></div>
+    <div class="tbl-wrap"><table id="tbl"></table></div>
+  </section>
+
+  <section class="card notes">
+    <h2>規則細節</h2>
+    <ul>
+      <li><b>觀察日</b>：每月 17 日收盤（遇休市順延到下一個交易日）。財報依法定期限（Q1 5/15、Q2 8/14、Q3 11/14、年報 3/31）不晚於觀察日才採用，所以年報在 4 月觀察日才會用到。</li>
+      <li><b>股價</b>：本期看觀察日 t 與 3 個月前比較、前一期看 t−3 與 t−6 個月比較；漲超過 5% 為上漲、跌超過 5% 為下跌，介於 ±5% 為持平（不形成訊號）。</li>
+      <li><b>EPS 以財報為單位</b>：策略 A 要求最新財報與前一份財報的 EPS 趨勢都成立（買進看上升、反邏輯賣出看下降）；策略 B 只看最新財報；策略 C 要求最新財報不是下降趨勢（上升或不明都可以，4 季中至少 2 季成長），而且最近兩季不是都低於去年同季。不用固定月數往前推，避免 2 月時兩期用到同一份財報、5 月時跳過一份。</li>
+      <li><b>EPS 趨勢</b>：觀察日時已公布的最近 4 季，單季EPS 各與去年同季比較；至少 3 季較高＝上升（↑）、至少 3 季較低＝下降（↓）、2 比 2＝不明（該月無法形成訊號）。財報依法定期限判斷是否可用。</li>
+      <li><b>成交</b>：訊號月份的觀察日收盤價。空手時遇到買訊買進，持有時遇到賣訊賣出；一次只持有一個部位。</li>
+      <li><b>賣出規則</b>可切換：反邏輯（EPS 與股價方向都反過來）、反邏輯＋回落 30% 停損、EPS 連兩季衰退（最近兩季單季EPS 都低於去年同季）、EPS 連兩季衰退且股價連 3 個月下跌、近 3 月營收年增率連續 4 個月低於 −5%（可再加上股價連 2 個月下跌合計超過 10%）、持有 12 個月、回落 30% 停損。回落停損<b>逐日</b>檢查：持有期間追蹤每日含息收盤（還原權息股價）的最高點，某日收盤回落 ≥30% 就以當天收盤賣出；其他規則在觀察日判斷。用含息計算是為了避免除息當天的價格下跌被誤判；「距高點（股價）」欄是未還原股價的回落，通常會多出約一年的股利率。賣出當月不再買進；期末仍持有的以最新收盤價計算，標示「持有中」。</li>
+      <li><b>賣後 6／12 個月</b>：賣出後股價（含息）的變化。正數代表賣出後還在漲，也就是賣太早；負數代表躲過下跌。</li>
+      <li>分割（面額變更，例如材料-KY 2025-06 1 拆 10）前的股價已依比例換算成分割後的基準。</li>
+      <li>期間 <span id="span"></span>；買進持有的對照報酬同樣含息。</li>
+    </ul>
+    <p id="src" style="margin:10px 0 0;color:var(--muted)"></p>
+  </section>
+</div>
+
+<script>/*__TRADES__*/</script>
+<script>
+(function () {
+  "use strict";
+  var DATA = /*__DATA__*/null;
+  var P = { stock: DATA.stocks[0].id, rule: "C", exit: "rev3dn", scale: "auto" };   /* 預設：買進 C ＋ 營收衰退＋連2跌逾10% */
+  try { var sv = JSON.parse(localStorage.getItem("trade-check-v3") || "null"); if (sv) Object.assign(P, sv); } catch (e) {}
+  /* 網址 #2408 指定個股；#2408-C-rev3dn 另外指定買進策略與賣出規則（ntfy 通知的連結用） */
+  function applyHash() {
+    var h = decodeURIComponent((location.hash || "").slice(1)).split("-"), ex = h.slice(2).join("_");
+    if (h[0] && DATA.stocks.some(function (s) { return s.id === h[0]; })) P.stock = h[0];
+    if (h[1] && h[1] in Trades.BUY) P.rule = h[1];
+    if (h.length > 2 && Trades.EXITS.indexOf(h.slice(2).join("-")) >= 0) P.exit = h.slice(2).join("-");
+    else if (ex && Trades.EXITS.indexOf(ex) >= 0) P.exit = ex;
+  }
+  applyHash();
+  window.addEventListener("hashchange", function () { applyHash(); render(); });
+  if (!DATA.stocks.some(function (s) { return s.id === P.stock; })) P.stock = DATA.stocks[0].id;
+  if (Trades.EXITS.indexOf(P.exit) < 0) P.exit = "rev3dn";
+  if (!(P.rule in Trades.BUY)) P.rule = "C";
+  var EXIT_TEXT = {
+    mirror_trail: "<b>賣出：</b>出現反邏輯訊號（觀察日），或含息收盤從持有期間最高點回落 30%（逐日），任一成立就賣。這些股票波動大，逐日停損常賣在波段低點，賣出後多半反彈，報酬明顯變差。",
+    mirror: "<b>賣出：</b>只在出現反邏輯訊號時賣出（EPS 下降趨勢且股價走勢符合）。持有期間往往很長，累積報酬最高，但持有中的回落也最深。",
+    rev3: "<b>賣出：</b>近 3 個月營收合計的年增率<b>連續 4 個月</b>低於 <b>−5%</b>（觀察日時以上個月、上 2、上 3、上 4 個月為結尾各算一次），不看股價。",
+    rev3dn: "<b>賣出：</b>營收衰退（近 3 個月營收年增率連續 4 個月低於 −5%），而且觀察日收盤連續 2 個月下跌、兩個月合計跌幅超過 10%，同時成立才賣。",
+    mirror_rev3: "<b>賣出：</b>同一個觀察日同時出現反邏輯訊號（依所選買進策略）與營收衰退（近 3 個月營收年增率連續 4 個月低於 −5%）才賣。兩個條件都要成立，觸發次數少（A、B 幾乎不會觸發）。",
+    mirror_rev3d: "<b>賣出：</b>反邏輯＋營收衰退，另要求<b>最新</b>一個近 3 月營收年增率仍低於 <b>−10%</b>。營收衰退已收斂到 −5%～−10%（快要回升）時不賣，避免在營收谷底、股價已經先漲時賣出。",
+    mirror_rev3_rp: "<b>賣出：</b>同「反邏輯＋營收衰退」。<b>賣飛回補：</b>賣出後，只要某個觀察日的含息股價高於賣出時，就在該觀察日買回（不必等買進訊號）。原本的買進訊號照常有效。標籤「回補」＝回補買進。",
+    mirror_rev3_rr: "<b>賣出：</b>同「反邏輯＋營收衰退」。<b>營收回升回補：</b>賣出後 <b>12 個月內</b>，若近 3 個月營收年增率連續 4 個月高於 +5%（下方「營收衰退」列轉紅），就在該觀察日買回；超過 12 個月只等買進訊號。原本的買進訊號照常有效。標籤「回補」＝回補買進。",
+    dec2p3: "<b>賣出：</b>最近兩季的單季EPS 都低於去年同季，而且觀察日收盤連續 3 個月下跌（每個月都比前一個月低），兩者同時成立就在觀察日賣出。",
+    dec2: "<b>賣出：</b>最近兩季的單季EPS 都低於去年同季就賣（觀察日判斷，不看股價）。比「4 季中 3 季衰退」更早反應獲利轉弱。",
+    hold12: "<b>賣出：</b>買進後持有滿 12 個月賣出，之後等下一個買訊。",
+    trail30: "<b>賣出：</b>含息收盤從持有期間最高點回落 30% 就在當天賣出（逐日檢查的移動停損）。"
+  };
+  var OPTS = {
+    exit: [["mirror", "反邏輯"], ["dec2", "EPS 連兩季衰退"], ["dec2p3", "EPS連兩季衰退＋股價連3跌"], ["rev3", "營收衰退"], ["rev3dn", "營收衰退＋連2跌逾10%"], ["mirror_rev3", "反邏輯＋營收衰退"], ["mirror_rev3d", "反邏輯＋營收深度衰退"], ["mirror_rev3_rp", "反邏輯＋營收衰退，賣飛回補"], ["mirror_rev3_rr", "反邏輯＋營收衰退，營收回升回補(12月)"], ["mirror_trail", "反邏輯＋回落30%"], ["hold12", "持有 12 個月"], ["trail30", "回落 30%"]],
+    scale: [["auto", "自動"], ["lin", "線性"], ["log", "對數"]]
+  };
+  var $ = function (id) { return document.getElementById(id); };
+  var pct = function (v) { return v === null || v === undefined ? "—" : (v > 0 ? "+" : "") + (v * 100).toFixed(1) + "%"; };
+  var cls = function (v) { return !v ? "" : v > 0 ? "up" : "down"; };
+  var ST = function (s) { return s ? "EPS" + (s[0] === "U" ? "↑" : "↓") + " 股價" + (s[1] === "U" ? "↑" : "↓") : "無法分類"; };
+  var TR = { U: "上升", D: "下降", M: "不明" };
+
+  Object.keys(OPTS).forEach(function (k) {
+    OPTS[k].forEach(function (o) {
+      var b = document.createElement("button");
+      b.type = "button"; b.id = "btn-" + k + "-" + o[0]; b.textContent = o[1]; b.dataset.k = k; b.dataset.v = o[0];
+      b.addEventListener("click", function () { P[k] = o[0]; try { localStorage.setItem("trade-check-v3", JSON.stringify(P)); } catch (e) {} render(); });
+      $("c-" + k).appendChild(b);
+    });
+  });
+  /* 個股：依分組的下拉選單＋上一檔／下一檔 */
+  var NAME = {}; DATA.stocks.forEach(function (s) { NAME[s.id] = s.name; });
+  var ORDER = [];
+  (function () {
+    var sel = $("c-stock-sel"), groups = (DATA.groups || [["個股", DATA.stocks.map(function (s) { return s.id; })]]).filter(function (g) { return g[1].length; });
+    groups.forEach(function (g) {
+      var og = document.createElement("optgroup"); og.label = g[0];
+      g[1].forEach(function (id) { var o = document.createElement("option"); o.value = id; o.textContent = NAME[id] + " " + id; og.appendChild(o); ORDER.push(id); });
+      sel.appendChild(og);
+    });
+    var go = function (id) { P.stock = id; try { localStorage.setItem("trade-check-v3", JSON.stringify(P)); } catch (e) {} render(); };
+    sel.addEventListener("change", function () { go(sel.value); });
+    var step = function (d) { var k = ORDER.indexOf(P.stock); go(ORDER[(k + d + ORDER.length) % ORDER.length]); };
+    $("stk-prev").addEventListener("click", function () { step(-1); });
+    $("stk-next").addEventListener("click", function () { step(1); });
+  })();
+  /* 策略說明卡也可直接點選（滑鼠或鍵盤 Enter／空白鍵） */
+  ["A", "B", "C"].forEach(function (r) {
+    var el = $("rule-" + r);
+    el.setAttribute("role", "button"); el.tabIndex = 0;
+    el.insertAdjacentHTML("afterbegin", "<span class=\"pick\"></span>");
+    var pick = function () { P.rule = r; try { localStorage.setItem("trade-check-v3", JSON.stringify(P)); } catch (e) {} render(); };
+    el.addEventListener("click", pick);
+    el.addEventListener("keydown", function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); pick(); } });
+  });
+  $("src").textContent = "資料：FinMind（證交所股價、公開資訊觀測站財報、除權息結果），更新至 " + DATA.updated + "。";
+
+  var S, RES;
+  /* 最近 4 季各季單季EPS 與去年同季比較，例：2026Q3↓ Q2↓ Q1↑ 2025Q4↑ */
+  function upRun(i) { var n = 0; while (i - n - 1 >= 0 && S.rows[i - n].close > S.rows[i - n - 1].close) n++; return n; }
+  /* 營收狀態：與賣出規則同一個判斷（trades.js 的 revState，連續 REVN 個月 < REVY 為營收衰退） */
+  var revState = Trades.revState;
+  function revText(row) {
+    if (!row.rev3 || row.rev3[0] === null) return "資料不足";
+    var f = function (v) { return v === null ? "—" : pct(v); };
+    var st = revState(row), lim = Math.round(-Trades.REVY * 100);
+    var tag = st === "D" ? "（營收衰退：連 " + Trades.REVN + " 個月 < −" + lim + "%）" : st === "U" ? "（連 " + Trades.REVN + " 個月 > +" + lim + "%）" : "";
+    return "至 " + row.revM + " 往前 " + Trades.REVN + " 個月：" + row.rev3.slice(0, Trades.REVN).map(f).join("、") + tag;
+  }
+  function downRun(i) { var n = 0; while (i - n - 1 >= 0 && S.rows[i - n].close < S.rows[i - n - 1].close) n++; return n; }
+  function yoyQ(row) {
+    if (!row.yoyS) return "資料不足";
+    var y = +row.q.slice(0, 4), q = +row.q.slice(-1), out = [];
+    for (var k = 0; k < 4; k++) {
+      var c = row.yoyS[k], arrow = c === "U" ? "<span class=\"up\">↑</span>" : c === "D" ? "<span class=\"down\">↓</span>" : "＝";
+      out.push((k === 0 || q === 4 ? y + "Q" : "Q") + q + arrow);
+      q -= 1; if (q === 0) { q = 4; y -= 1; }
+    }
+    return out.join(" ");
+  }
+
+  function render() {
+    $("c-stock-sel").value = P.stock;
+    [].forEach.call(document.querySelectorAll(".seg button"), function (b) { b.setAttribute("aria-pressed", P[b.dataset.k] === b.dataset.v ? "true" : "false"); });
+    ["A", "B", "C"].forEach(function (r) {
+      var el = $("rule-" + r), on = P.rule === r;
+      el.setAttribute("aria-current", on); el.setAttribute("aria-pressed", on);
+      var pk = el.querySelector(".pick"); if (pk) pk.textContent = on ? "● 目前選用" : "點選套用";
+    });
+    S = DATA.stocks.filter(function (s) { return s.id === P.stock; })[0];
+    RES = Trades.run(S.rows, S.start, P.rule, 3, P.exit, S.daily);
+    $("exit-note").innerHTML = EXIT_TEXT[P.exit];
+    $("span").textContent = S.rows[S.start].m + " ~ " + S.rows[S.rows.length - 1].m;
+    $("chart-title").textContent = S.name + " " + S.id + "：月收盤價與買進策略 " + P.rule + " 的買賣點";
+    kpis(); draw(); table();
+  }
+
+  function afterText() {
+    var v = RES.trades.filter(function (t) { return t.after12 !== null; }).map(function (t) { return t.after12; }).sort(function (a, b) { return a - b; });
+    if (!v.length) return "—";
+    var m = v.length % 2 ? v[(v.length - 1) / 2] : (v[v.length / 2 - 1] + v[v.length / 2]) / 2;
+    return "<span class=\"" + cls(m) + "\">" + pct(m) + "</span><span style=\"font-size:.8rem;color:var(--muted)\"> n=" + v.length + "</span>";
+  }
+  function kpis() {
+    var s = RES.stats, k = function (a, b, c) { return "<div class=\"kpi\"><div class=\"k\">" + a + "</div><div class=\"v\">" + b + "</div><div class=\"s\">" + c + "</div></div>"; };
+    var open = RES.trades.filter(function (t) { return t.open; })[0];
+    var buys = RES.months.filter(function (m) { return m.buySig; }).length, sells = RES.months.filter(function (m) { return m.sellSig; }).length;
+    $("kpis").innerHTML =
+      k("交易次數", s.trades + (open ? "<span class=\"pill\">1 筆持有中</span>" : ""), "買訊 " + buys + " 個月、賣訊 " + sells + " 個月") +
+      k("已結束交易勝率", s.win === null ? "—" : (s.win * 100).toFixed(0) + "%", s.closed + " 筆已賣出") +
+      k("策略累積報酬", "<span class=\"" + cls(s.total) + "\">" + pct(s.total) + "</span>", "各筆含息報酬連乘（含持有中）") +
+      k("買進持有", "<span class=\"" + cls(s.hold) + "\">" + pct(s.hold) + "</span>", "同期間一直持有（含息）") +
+      k("持有時間", (s.exposure * 100).toFixed(0) + "%", "其餘時間空手，未計現金利息") +
+      k("最大回落", "<span class=\"" + cls(s.mdd) + "\">" + pct(s.mdd) + "</span>", "策略淨值自高點的最大跌幅（觀察日）") +
+      k("賣出後 12 個月", afterText(), "中位數；正＝賣後還在漲（賣太早）");
+  }
+
+  /* ---------- 走勢圖 + 狀態列 ---------- */
+  function draw() {
+    var el = $("chart"), W = Math.max(340, el.clientWidth), narrow = W < 600;
+    var rows = S.rows, M = RES.months, n = M.length;
+    var l = narrow ? 44 : 56, r = 14, t = 18, ph = narrow ? 250 : 340, gap = 30, bh = 14;
+    var NR = 4, ribbonTop = t + ph + gap, H = ribbonTop + bh * NR + 3 * (NR - 1) + 30;
+    var x = function (k) { return l + k * (W - l - r) / (n - 1); }, step = (W - l - r) / (n - 1);
+    /* 賣出位置：觀察日成交＝該月；盤中停損＝上一個觀察日與本月觀察日之間，依交易日比例 */
+    var sellX = function (k, frac) { return frac === null || frac === undefined || frac >= 1 ? x(k) : x(k - 1 + frac); };
+    var vals = M.map(function (m) { return m.close; });
+    var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
+    var log = P.scale === "log" || (P.scale === "auto" && hi / lo > 4);
+    var f = log ? Math.log : function (v) { return v; };
+    var y0 = log ? lo * 0.88 : Math.max(0, lo - (hi - lo) * 0.1), y1 = hi * 1.08;
+    var y = function (v) { return t + (1 - (f(v) - f(y0)) / (f(y1) - f(y0))) * ph; };
+    var ticks = [];
+    if (log) { [1, 2, 5].forEach(function (b) { for (var p = 1; p <= 4; p++) { var v = b * Math.pow(10, p - 1); if (v >= y0 && v <= y1) ticks.push(v); } }); ticks.sort(function (a, b) { return a - b; });
+      if (ticks.length < 3) { ticks = []; for (var i = 0; i <= 4; i++) ticks.push(+(y0 * Math.pow(y1 / y0, i / 4)).toPrecision(2)); } }
+    else { var sp = (y1 - y0) / 5, mg = Math.pow(10, Math.floor(Math.log10(sp))), st = [1, 2, 5, 10].map(function (q) { return q * mg; }).filter(function (q) { return q >= sp; })[0];
+      for (var v = Math.ceil(y0 / st) * st; v <= y1; v += st) ticks.push(+v.toFixed(6)); }
+
+    var s = "<svg viewBox=\"0 0 " + W + " " + H + "\" height=\"" + H + "\" role=\"img\" aria-label=\"股價走勢與買賣點\">";
+    /* 持有區間 */
+    RES.trades.forEach(function (tr) {
+      var a = x(tr.entry - S.start), b = sellX(tr.exit - S.start, tr.intramonth ? tr.exitFrac : 1);
+      s += "<rect x=\"" + a + "\" y=\"" + t + "\" width=\"" + Math.max(1, b - a) + "\" height=\"" + ph + "\" fill=\"var(--hold)\"/>";
+      s += "<line x1=\"" + a + "\" x2=\"" + b + "\" y1=\"" + (t + ph) + "\" y2=\"" + (t + ph) + "\" stroke=\"var(--buy)\" stroke-width=\"3\"/>";
+    });
+    ticks.forEach(function (v) {
+      s += "<line x1=\"" + l + "\" x2=\"" + (W - r) + "\" y1=\"" + y(v) + "\" y2=\"" + y(v) + "\" stroke=\"var(--grid)\"/>" +
+           "<text x=\"" + (l - 6) + "\" y=\"" + (y(v) + 4) + "\" text-anchor=\"end\">" + v + "</text>";
+    });
+    if (log) s += "<text x=\"" + l + "\" y=\"" + (t - 6) + "\" class=\"lab\">對數刻度</text>";
+    M.forEach(function (m, k) {
+      if (m.m.slice(5) === "01" && !(narrow && +m.m.slice(0, 4) % 2)) {
+        s += "<line x1=\"" + x(k) + "\" x2=\"" + x(k) + "\" y1=\"" + t + "\" y2=\"" + (t + ph) + "\" stroke=\"var(--grid)\" stroke-dasharray=\"2 3\"/>" +
+             "<text x=\"" + x(k) + "\" y=\"" + (t + ph + 16) + "\" text-anchor=\"middle\">" + m.m.slice(0, 4) + "</text>";
+      }
+    });
+    s += "<path d=\"" + M.map(function (m, k) { return (k ? "L" : "M") + x(k) + "," + y(m.close); }).join("") + "\" fill=\"none\" stroke=\"var(--price)\" stroke-width=\"2\" stroke-linejoin=\"round\"/>";
+    /* 訊號標記：買在線下方 ▲、賣在線上方 ▼ */
+    var tri = function (cx, cy, up, color, filled, label) {
+      var d = up ? "M" + cx + "," + (cy - 7) + " L" + (cx + 7) + "," + (cy + 6) + " L" + (cx - 7) + "," + (cy + 6) + " Z"
+                 : "M" + cx + "," + (cy + 7) + " L" + (cx + 7) + "," + (cy - 6) + " L" + (cx - 7) + "," + (cy - 6) + " Z";
+      return "<path d=\"" + d + "\" fill=\"" + (filled ? color : "var(--surface)") + "\" stroke=\"" + (filled ? "var(--surface)" : color) + "\" stroke-width=\"" + (filled ? 1.5 : 1.5) + "\"/>" +
+        (filled && label ? "<text class=\"mk\" x=\"" + cx + "\" y=\"" + (up ? cy + 4 : cy + 1) + "\" text-anchor=\"middle\">" + label + "</text>" : "");
+    };
+    M.forEach(function (m, k) {
+      var cx = x(k), py = y(m.close);
+      if (m.buySig || m.rebuy) s += tri(cx, py + 15, true, "var(--buy)", m.action === "buy", "");
+      if (m.action === "sell") {
+        var sx = sellX(k, m.exitFrac), sy = y(m.exitPx);
+        if (m.exitFrac < 1) s += "<circle cx=\"" + sx + "\" cy=\"" + sy + "\" r=\"3\" fill=\"var(--sell)\"/>";
+        s += tri(sx, sy - 15, false, "var(--sell)", true, "");
+      } else if (m.sellSig) s += tri(cx, py - 15, false, "var(--sell)", false, "");
+    });
+    /* 實際成交的價格標籤 */
+    M.forEach(function (m, k) {
+      if (m.action) {
+        var up = m.action === "buy", px = up ? m.close : m.exitPx, lx = up ? x(k) : sellX(k, m.exitFrac), ty = up ? y(px) + 34 : y(px) - 26;
+        s += "<text class=\"lab\" x=\"" + lx + "\" y=\"" + ty + "\" text-anchor=\"middle\" style=\"fill:" + (up ? "var(--buy)" : "var(--sell)") + ";font-weight:700\">" + (up ? (m.rebuy ? "回補 " : "買 ") : "賣 ") + (Math.round(px * 100) / 100) + "</text>";
+      }
+    });
+    /* 狀態列 */
+    var rowsLab = [["EPS 趨勢", function (m, k) { var tr = rows[S.start + k].trend; return [tr === "U" ? "var(--st-u)" : tr === "D" ? "var(--st-d)" : "var(--st-m)", tr === "U" ? "↑" : tr === "D" ? "↓" : ""]; }],
+                   ["近兩季 EPS", function (m, k) { var ys = rows[S.start + k].yoyS || ""; var a = ys.slice(0, 2);
+                     return [a === "DD" ? "var(--st-d)" : a === "UU" ? "var(--st-u)" : "var(--st-m)", ""]; }],
+                   ["營收衰退", function (m, k) { var st = revState(rows[S.start + k]);
+                     return [st === "D" ? "var(--st-d)" : st === "U" ? "var(--st-u)" : "var(--st-m)", ""]; }],
+                   ["股價", function (m) { var t = Trades.PTH; return [m.pc > t ? "var(--st-u)" : m.pc < -t ? "var(--st-d)" : "var(--st-m)", ""]; }]];
+    rowsLab.forEach(function (rl, j) {
+      var yy = ribbonTop + j * (bh + 3);
+      s += "<text class=\"lab\" x=\"" + (l - 6) + "\" y=\"" + (yy + 11) + "\" text-anchor=\"end\">" + (narrow ? ["EPS", "近2季", "營收", "股價"][j] : rl[0]) + "</text>";
+      M.forEach(function (m, k) {
+        var c = rl[1](m, k);
+        s += "<rect x=\"" + (x(k) - step / 2 + 0.5) + "\" y=\"" + yy + "\" width=\"" + Math.max(1, step - 1) + "\" height=\"" + bh + "\" fill=\"" + c[0] + "\"/>";
+      });
+    });
+    var ry = ribbonTop + NR * (bh + 3) + 14;
+    M.forEach(function (m, k) {
+      if (m.action) s += "<line x1=\"" + x(k) + "\" x2=\"" + x(k) + "\" y1=\"" + (ribbonTop - 4) + "\" y2=\"" + (ry - 10) + "\" stroke=\"" + (m.action === "buy" ? "var(--buy)" : "var(--sell)") + "\" stroke-width=\"2\"/>";
+    });
+    s += "<line class=\"cross\" y1=\"" + t + "\" y2=\"" + (ry - 10) + "\" stroke=\"var(--ink2)\" visibility=\"hidden\"/>";
+    s += "<rect class=\"hit\" x=\"" + l + "\" y=\"0\" width=\"" + (W - l - r) + "\" height=\"" + H + "\" fill=\"transparent\"/></svg><div class=\"tip\" hidden></div>";
+    el.innerHTML = s;
+
+    var hit = el.querySelector(".hit"), cross = el.querySelector(".cross"), tip = el.querySelector(".tip");
+    var at = function (ev) {
+      var rect = el.querySelector("svg").getBoundingClientRect(), px = (ev.clientX - rect.left) * W / rect.width;
+      var k = Math.max(0, Math.min(n - 1, Math.round((px - l) / step))), m = M[k], row = rows[S.start + k], cx = x(k);
+      cross.setAttribute("x1", cx); cross.setAttribute("x2", cx); cross.setAttribute("visibility", "visible");
+      var rr = function (a, b) { return "<div class=\"r\"><span>" + a + "</span><span class=\"num\">" + b + "</span></div>"; };
+      var act = m.action === "buy" ? "<span style=\"color:var(--buy)\">▲ " + (m.rebuy ? "回補買進（" + m.reason + "）" : "買進") + "</span>" + (m.condReason ? "（同月也符合賣出條件）" : "") : m.action === "sell" ? "<span style=\"color:var(--sell)\">▼ 賣出 " + m.exitDate + "（" + m.reason + "）</span>"
+        : m.buySig && m.sellSig ? "△ 買訊（已持有）＋▽ 符合賣出條件（" + m.condReason + "）" : m.buySig ? "△ 買訊（已持有，不動作）" : m.sellSig ? "▽ 符合賣出條件（" + m.condReason + "），空手不動作" : (m.holding ? "持有中" : "空手");
+      tip.innerHTML = "<div class=\"t\">" + m.m + "　" + act + "</div>" + rr("收盤價", m.close) +
+        rr("EPS 趨勢", row.yoyUp === null ? "資料不足" : row.yoyUp + "/4 季成長（" + TR[row.trend] + "）") +
+        rr("各季 vs 去年同季", yoyQ(row)) +
+        rr("月收盤連續下跌", downRun(S.start + k) + " 個月") +
+        rr("近 2 個月股價", S.start + k >= 2 ? pct(S.rows[S.start + k].close / S.rows[S.start + k - 2].close - 1) : "—") +
+        rr("近 3 月營收年增", revText(row)) +
+        rr("股價 3 個月", "<span class=\"" + cls(m.pc) + "\">" + pct(m.pc) + "</span>") +
+        rr("前一期 → 本期", ST(m.prev) + " → " + ST(m.cur) + (P.rule !== "A" ? "（" + P.rule + " 的前一期只看股價）" : ""));
+      tip.hidden = false;
+      var scale = rect.width / W, left = cx * scale + 14;
+      if (left + tip.offsetWidth > rect.width) left = cx * scale - tip.offsetWidth - 14;
+      tip.style.left = Math.max(0, left) + "px"; tip.style.top = "8px";
+    };
+    hit.addEventListener("pointermove", at); hit.addEventListener("pointerdown", at);
+    hit.addEventListener("pointerleave", function () { cross.setAttribute("visibility", "hidden"); tip.hidden = true; });
+  }
+
+  function table() {
+    var head = "<thead><tr><th>#</th><th>買進月份</th><th>買進價</th><th>賣出日</th><th>賣出價</th><th>賣出原因</th><th>距高點（含息）</th><th>距高點（股價）</th><th>持有月數</th><th>股價報酬</th><th>含息報酬</th><th>賣後 6 個月</th><th>賣後 12 個月</th></tr></thead>";
+    if (!RES.trades.length) { $("tbl").innerHTML = head + "<tbody><tr><td colspan=\"13\" style=\"text-align:left;color:var(--muted)\">這段期間沒有出現買進訊號。</td></tr></tbody>"; return; }
+    $("tbl").innerHTML = head + "<tbody>" + RES.trades.map(function (t, i) {
+      return "<tr><td class=\"num\">" + (i + 1) + "</td><td class=\"num\">" + t.entryM + "</td><td class=\"num\">" + t.entryPx + "</td><td class=\"num\">" + (t.open ? t.exitM : t.exitDate) +
+        (t.open ? "<span class=\"pill\">持有中</span>" : "") + "</td><td class=\"num\">" + (Math.round(t.exitPx * 100) / 100) + "</td><td class=\"reason\">" + (t.open ? "—" : t.reason) +
+        "</td><td class=\"num\">" + pct(t.ddTr) + "</td><td class=\"num\">" + pct(t.ddPx) + "</td><td class=\"num\">" + t.months +
+        "</td><td class=\"num " + cls(t.priceRet) + "\">" + pct(t.priceRet) + "</td><td class=\"num " + cls(t.ret) + "\" style=\"font-weight:500\">" + pct(t.ret) + "</td><td class=\"num " + cls(t.after6) + "\">" + (t.open ? "—" : t.after6 === null ? "尚無" : pct(t.after6)) +
+        "</td><td class=\"num " + cls(t.after12) + "\">" + (t.open ? "—" : t.after12 === null ? "尚無" : pct(t.after12)) + "</td></tr>";
+    }).join("") + "</tbody>";
+  }
+
+  render();
+  var rt; window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(draw, 120); });
+})();
+</script>
