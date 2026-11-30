@@ -120,13 +120,39 @@ def observation_day(today):
     return days[0] if days else None
 
 
-def notify(title, body, click=None, tags=""):
+def link(pages_url, sid):
+    return f"{pages_url}#{sid}-C-rev3dn" if pages_url != "/" else ""
+
+
+def build_summary(res, pages_url):
+    """本期摘要通知：標題、Markdown 內文（每檔名稱可點，直接開到該檔買賣點圖；內文不顯示網址、不另做按鈕）。沒有事件回傳 None。"""
+    buys = [e for e in res["events"] if e["action"] == "buy"]
+    sells = [e for e in res["events"] if e["action"] == "sell"]
+    if not buys and not sells:
+        return None
+    def item(e):
+        name = f"{e['name']} {e['id']}"
+        u = link(pages_url, e["id"])
+        s = f"- [{name}]({u})" if u else f"- {name}"
+        s += f"　收盤 {e['close']}"
+        if e["action"] == "sell" and e["reason"]:
+            s += f"　（{e['reason']}）"
+        return s
+    lines = [f"**資料日期**：{res['updated']}（{res['month']} 觀察日收盤）",
+             "**策略**：C 買進 ＋ 營收衰退＋連2跌逾10% 賣出", "",
+             f"**🟢 買進 {len(buys)} 檔**"] + ([item(e) for e in buys] or ["- 無"]) + [
+             "", f"**🔴 賣出 {len(sells)} 檔**"] + ([item(e) for e in sells] or ["- 無"]) + [
+             "", f"目前依策略持有中 {len(res['holding'])} 檔（從 2016-12 起依規則推算，不是你的實際持股）"]
+    title = f"{res['month']} 轉折訊號：買進 {len(buys)} 檔、賣出 {len(sells)} 檔"
+    return title, chr(10).join(lines), []
+
+
+def notify(title, body, actions=(), tags=()):
+    """用 JSON 發布（支援 Markdown 與多個按鈕；中文不需編碼標頭）。"""
     if not NTFY_TOPIC:
         raise RuntimeError("未設定 NTFY_TOPIC")
-    h = {"Title": title.encode("utf-8"), "Tags": tags}
-    if click:
-        h["Actions"] = f"view, 查看買賣點圖, {click}".encode("utf-8")
-    r = requests.post(f"{NTFY_SERVER}/{NTFY_TOPIC}", data=body.encode("utf-8"), headers=h, timeout=30)
+    msg = {"topic": NTFY_TOPIC, "title": title, "message": body, "markdown": True, "tags": list(tags), "actions": list(actions)}
+    r = requests.post(NTFY_SERVER, json=msg, timeout=30)
     r.raise_for_status()
 
 
@@ -167,13 +193,10 @@ def main():
                                     capture_output=True, text=True, encoding="utf-8", check=True).stdout)
     print(f"最新觀察月 {res['month']}（資料至 {res['updated']}）：事件 {len(res['events'])} 個，持有中 {len(res['holding'])} 檔")
     for e in res["events"]:
-        verb = "買進" if e["action"] == "buy" else "賣出"
-        why = "策略 C：EPS 非下降（近兩季非都衰退）＋股價跌或平→跌" if e["action"] == "buy" else e["reason"]
-        body = f"{e['date']} 收盤 {e['close']}\n{why}\n（策略 C ＋ 營收衰退＋連2跌逾10%；資料至 {res['updated']}）"
-        link = f"{PAGES_URL}#{e['id']}-C-rev3dn" if PAGES_URL != "/" else None
-        print(f"  {verb} {e['id']} {e['name']} {e['date']} {e['close']}  {link or ''}")
-        if not dry:
-            notify(f"{e['name']} {e['id']} {verb}訊號", body, link, "chart_with_upwards_trend" if e["action"] == "buy" else "chart_with_downwards_trend")
+        print(f"  {'買進' if e['action'] == 'buy' else '賣出'} {e['id']} {e['name']} {e['date']} {e['close']}  {link(PAGES_URL, e['id'])}")
+    msg = build_summary(res, PAGES_URL)
+    if msg and not dry:
+        notify(*msg, tags=["chart_with_upwards_trend"])
     if not dry and res["month"] == month:
         STATE.write_text(json.dumps({"processed": month, "updated": res["updated"], "events": res["events"],
                                      "holding": res["holding"]}, ensure_ascii=False, indent=1), encoding="utf-8")

@@ -7,6 +7,7 @@ signal-bot 的獨立驗證（不呼叫 trades.js 的交易邏輯，自己重算�
   B3 增量更新：把每檔資料刪掉最後一段、再用「重疊區間的完整資料」合併，結果與原檔完全相同（不呼叫 API）
   B4 通知連結：#代號-C-rev3dn 的三個部分都存在於頁面資料（個股、買進策略、賣出規則），頁面有解析網址的程式
   B5 排程設定：每月 17～25 日執行、具備 Pages 與 contents 寫入權限、失敗時發通知
+  B6 通知樣板：每檔名稱都是連到自己買賣點圖的 Markdown 連結、內文沒有裸露網址、沒有按鈕、賣出附原因、標題檔數正確
 
 用法：python verify_bot.py（先執行 python run_monthly.py --offline --dry-run --force）
 """
@@ -137,4 +138,18 @@ check("B4 通知連結 #代號-C-rev3dn 可由頁面解析（個股、策略、�
 wf = (HERE / ".github" / "workflows" / "monthly.yml").read_text(encoding="utf-8")
 ok5 = re.search(r'cron: "30 13 17-25 \* \*"', wf) and "pages: write" in wf and "contents: write" in wf and "if: failure()" in wf
 check("B5 排程每月 17～25 日、具 Pages／contents 權限、失敗通知", bool(ok5))
+
+# B6 通知樣板
+sample = dict(det)
+sample["events"] = det["events"] + [{"id": "2330", "name": "台積電", "action": "sell", "date": det["updated"], "close": 1000, "reason": "測試原因"}]
+title, body, acts = rm.build_summary(sample, "https://example.github.io/x/")
+links = re.findall(r"\[([^\]]+)\]\((https?://[^)]+)\)", body)
+bare = re.sub(r"\[[^\]]+\]\(https?://[^)]+\)", "", body)
+order = sorted(sample["events"], key=lambda e: e["action"] != "buy")   # 內文先列買進、再列賣出
+nb = sum(e["action"] == "buy" for e in sample["events"])
+ok6 = (not acts and len(links) == len(order) and "http" not in bare
+       and all(u.endswith(f"#{e['id']}-C-rev3dn") and n.endswith(e["id"]) for (n, u), e in zip(links, order))
+       and "測試原因" in body and f"買進 {nb} 檔、賣出 {len(order) - nb} 檔" in title
+       and rm.build_summary({**det, "events": []}, "https://example.github.io/x/") is None)
+check(f"B6 通知樣板：每檔名稱即連結（{len(links)} 檔）、內文無網址、無按鈕、賣出附原因、無事件不發", ok6)
 print(f"\n{sum(oks)}/{len(oks)} 項通過")
