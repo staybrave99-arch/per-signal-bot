@@ -125,33 +125,84 @@ def link(pages_url, sid):
 
 
 def build_summary(res, pages_url):
-    """本期摘要通知：標題、Markdown 內文（每檔名稱可點，直接開到該檔買賣點圖；內文不顯示網址、不另做按鈕）。沒有事件回傳 None。"""
+    """本期摘要通知（純文字，內文不出現網址）。回傳 (標題, 內文, 點通知開啟的網址, 底部按鈕)；沒有事件回傳 None。
+    底部按鈕：每檔一個、開到該檔買賣點圖；ntfy 每則最多 3 個按鈕，超過 3 檔時前 2 檔＋「全部 N 檔」（開本期訊號頁）。"""
     buys = [e for e in res["events"] if e["action"] == "buy"]
     sells = [e for e in res["events"] if e["action"] == "sell"]
     if not buys and not sells:
         return None
     def item(e):
-        name = f"{e['name']} {e['id']}"
-        u = link(pages_url, e["id"])
-        s = f"- [{name}]({u})" if u else f"- {name}"
-        s += f"　收盤 {e['close']}"
+        s = f"- {e['name']} {e['id']}　收盤 {e['close']}"
         if e["action"] == "sell" and e["reason"]:
             s += f"　（{e['reason']}）"
         return s
-    lines = [f"**資料日期**：{res['updated']}（{res['month']} 觀察日收盤）",
-             "**策略**：C 買進 ＋ 營收衰退＋連2跌逾10% 賣出", "",
-             f"**🟢 買進 {len(buys)} 檔**"] + ([item(e) for e in buys] or ["- 無"]) + [
-             "", f"**🔴 賣出 {len(sells)} 檔**"] + ([item(e) for e in sells] or ["- 無"]) + [
-             "", f"目前依策略持有中 {len(res['holding'])} 檔（從 2016-12 起依規則推算，不是你的實際持股）"]
+    lines = [f"資料日期：{res['updated']}",
+             "策略：C 買進 ＋ 營收衰退＋連2跌逾10% 賣出", "",
+             f"🟢 買進 {len(buys)} 檔"] + ([item(e) for e in buys] or ["- 無"]) + [
+             "", f"🔴 賣出 {len(sells)} 檔"] + ([item(e) for e in sells] or ["- 無"])
     title = f"{res['month']} 轉折訊號：買進 {len(buys)} 檔、賣出 {len(sells)} 檔"
-    return title, chr(10).join(lines), []
+    if pages_url == "/":
+        return title, chr(10).join(lines), None, []
+    click = f"{pages_url}signals.html"
+    evs = buys + sells
+    btn = lambda e: {"action": "view", "label": f"{e['name']} {e['id']}", "url": link(pages_url, e["id"])}
+    acts = [btn(e) for e in evs] if len(evs) <= 3 else [btn(e) for e in evs[:2]] + [
+        {"action": "view", "label": f"全部 {len(evs)} 檔", "url": click}]
+    return title, chr(10).join(lines), click, acts
 
 
-def notify(title, body, actions=(), tags=()):
-    """用 JSON 發布（支援 Markdown 與多個按鈕；中文不需編碼標頭）。"""
+def signals_page(res):
+    """本期訊號頁（點通知開啟）：每檔一個連結，開到該檔的買賣點圖。"""
+    import html as _h
+    buys = [e for e in res["events"] if e["action"] == "buy"]
+    sells = [e for e in res["events"] if e["action"] == "sell"]
+    def rows(evs, cls):
+        if not evs:
+            return '<p class="none">無</p>'
+        return "".join(
+            f'<a class="item {cls}" href="index.html#{e["id"]}-C-rev3dn"><span class="nm">{_h.escape(e["name"])} <span class="id">{e["id"]}</span></span>'
+            f'<span class="px">收盤 {e["close"]}</span>'
+            + (f'<span class="why">{_h.escape(e["reason"])}</span>' if e["action"] == "sell" and e["reason"] else "")
+            + '<span class="go">買賣點圖 ›</span></a>' for e in evs)
+    return f"""<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{res['month']} 轉折訊號</title>
+<style>
+:root {{ --bg:#f6f6f3; --surface:#fcfcfb; --ink:#0b0b0b; --ink2:#52514e; --line:#e8e7e1; --buy:#d03b3b; --sell:#2a78d6; color-scheme: light; }}
+@media (prefers-color-scheme: dark) {{ :root {{ --bg:#0d0d0d; --surface:#1a1a19; --ink:#f0efec; --ink2:#c3c2b7; --line:#2c2c2a; --buy:#e66767; --sell:#3987e5; color-scheme: dark; }} }}
+body {{ margin:0; background:var(--bg); color:var(--ink); font:16px/1.55 "Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif;
+  padding: 24px max(16px, env(safe-area-inset-right)) 40px max(16px, env(safe-area-inset-left)); }}
+main {{ max-width: 560px; margin: 0 auto; display: grid; gap: 18px; }}
+h1 {{ font-size: 1.35rem; margin: 0; }}
+.meta {{ color: var(--ink2); font-size: .9rem; margin: 4px 0 0; }}
+h2 {{ font-size: 1rem; margin: 0 0 8px; }}
+h2.buy {{ color: var(--buy); }} h2.sell {{ color: var(--sell); }}
+.item {{ display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 12px 14px; margin-bottom: 8px; background: var(--surface);
+  border: 1px solid var(--line); border-radius: 10px; color: inherit; text-decoration: none; }}
+.item.buy {{ box-shadow: inset 4px 0 0 var(--buy); }} .item.sell {{ box-shadow: inset 4px 0 0 var(--sell); }}
+.item:focus-visible {{ outline: 2px solid var(--sell); outline-offset: 2px; }}
+.nm {{ font-weight: 700; }} .id {{ font-weight: 400; color: var(--ink2); }}
+.px {{ font-variant-numeric: tabular-nums; color: var(--ink2); text-align: right; }}
+.why {{ grid-column: 1 / -1; font-size: .85rem; color: var(--ink2); }}
+.go {{ grid-column: 1 / -1; font-size: .85rem; color: var(--sell); }}
+.none {{ color: var(--ink2); margin: 0; }}
+.all {{ color: var(--ink2); font-size: .9rem; }}
+</style></head><body><main>
+<header><h1>{res['month']} 轉折訊號</h1><p class="meta">資料日期 {res['updated']}・策略 C 買進 ＋ 營收衰退＋連2跌逾10% 賣出</p></header>
+<section><h2 class="buy">🟢 買進 {len(buys)} 檔</h2>{rows(buys, "buy")}</section>
+<section><h2 class="sell">🔴 賣出 {len(sells)} 檔</h2>{rows(sells, "sell")}</section>
+<p class="all"><a href="index.html">全部個股買賣點圖</a></p>
+</main></body></html>
+"""
+
+
+def notify(title, body, click=None, actions=(), tags=()):
+    """用 JSON 發布（純文字；點通知開啟 click 網址；actions＝底部按鈕）。"""
     if not NTFY_TOPIC:
         raise RuntimeError("未設定 NTFY_TOPIC")
-    msg = {"topic": NTFY_TOPIC, "title": title, "message": body, "markdown": True, "tags": list(tags), "actions": list(actions)}
+    msg = {"topic": NTFY_TOPIC, "title": title, "message": body, "tags": list(tags), "actions": list(actions)}
+    if click:
+        msg["click"] = click
     r = requests.post(NTFY_SERVER, json=msg, timeout=30)
     r.raise_for_status()
 
@@ -203,6 +254,7 @@ def main():
     elif not dry:
         print(f"最新觀察月 {res['month']} 不是本月 {month}，不寫 state（明天再試）")
     (SITE / "events.json").write_text(json.dumps(res, ensure_ascii=False), encoding="utf-8")
+    (SITE / "signals.html").write_text(signals_page(res), encoding="utf-8")
 
 
 if __name__ == "__main__":

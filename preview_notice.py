@@ -24,8 +24,8 @@ if "--many" in sys.argv:   # 範例：多加兩檔賣出，示範超過 3 檔時
                        "reason": "範例：營收近 3 月年增連 4 個月 < −5%，股價連 2 個月下跌 −12.3%"},
                       {"id": "2454", "name": "聯發科", "action": "sell", "date": res["updated"], "close": 1500,
                        "reason": "範例：營收近 3 月年增連 4 個月 < −5%，股價連 2 個月下跌 −11.0%"}]
-title, body, acts = rm.build_summary(res, pages)
+title, body, click, acts = rm.build_summary(res, pages)
 title = "【樣板預覽】" + title
-print(title, body, json.dumps(acts, ensure_ascii=False), sep="\n")
-rm.notify(title, body, acts, ["chart_with_upwards_trend"])
+print(title, body, "點通知開啟：" + str(click), "按鈕：" + "、".join(x["label"] for x in acts), sep=chr(10))
+rm.notify(title, body, click, acts, ["chart_with_upwards_trend"])
 print("已發送")

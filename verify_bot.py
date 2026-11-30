@@ -7,7 +7,8 @@ signal-bot 的獨立驗證（不呼叫 trades.js 的交易邏輯，自己重算�
   B3 增量更新：把每檔資料刪掉最後一段、再用「重疊區間的完整資料」合併，結果與原檔完全相同（不呼叫 API）
   B4 通知連結：#代號-C-rev3dn 的三個部分都存在於頁面資料（個股、買進策略、賣出規則），頁面有解析網址的程式
   B5 排程設定：每月 17～25 日執行、具備 Pages 與 contents 寫入權限、失敗時發通知
-  B6 通知樣板：每檔名稱都是連到自己買賣點圖的 Markdown 連結、內文沒有裸露網址、沒有按鈕、賣出附原因、標題檔數正確
+  B6 通知樣板：純文字、內文沒有網址與 Markdown 符號、底部按鈕每檔一個開到自己的買賣點圖（ntfy 上限 3 個：
+     超過 3 檔為前 2 檔＋「全部 N 檔」）、點通知開「本期訊號」頁（每檔一個連結）、賣出附原因、無事件不發
 
 用法：python verify_bot.py（先執行 python run_monthly.py --offline --dry-run --force）
 """
@@ -139,17 +140,26 @@ wf = (HERE / ".github" / "workflows" / "monthly.yml").read_text(encoding="utf-8"
 ok5 = re.search(r'cron: "30 13 17-25 \* \*"', wf) and "pages: write" in wf and "contents: write" in wf and "if: failure()" in wf
 check("B5 排程每月 17～25 日、具 Pages／contents 權限、失敗通知", bool(ok5))
 
-# B6 通知樣板
-sample = dict(det)
-sample["events"] = det["events"] + [{"id": "2330", "name": "台積電", "action": "sell", "date": det["updated"], "close": 1000, "reason": "測試原因"}]
-title, body, acts = rm.build_summary(sample, "https://example.github.io/x/")
-links = re.findall(r"\[([^\]]+)\]\((https?://[^)]+)\)", body)
-bare = re.sub(r"\[[^\]]+\]\(https?://[^)]+\)", "", body)
-order = sorted(sample["events"], key=lambda e: e["action"] != "buy")   # 內文先列買進、再列賣出
-nb = sum(e["action"] == "buy" for e in sample["events"])
-ok6 = (not acts and len(links) == len(order) and "http" not in bare
-       and all(u.endswith(f"#{e['id']}-C-rev3dn") and n.endswith(e["id"]) for (n, u), e in zip(links, order))
-       and "測試原因" in body and f"買進 {nb} 檔、賣出 {len(order) - nb} 檔" in title
-       and rm.build_summary({**det, "events": []}, "https://example.github.io/x/") is None)
-check(f"B6 通知樣板：每檔名稱即連結（{len(links)} 檔）、內文無網址、無按鈕、賣出附原因、無事件不發", ok6)
+# B6 通知樣板（純文字＋底部按鈕）與本期訊號頁
+U = "https://example.github.io/x/"
+def ev(i, a):
+    return {"id": str(9000 + i), "name": f"測{i}", "action": a, "date": det["updated"], "close": 100 + i, "reason": f"原因{i}" if a == "sell" else ""}
+bad6 = []
+for n_ev in (1, 3, 4, 6):
+    smp = {**det, "events": [ev(i, "buy" if i % 2 else "sell") for i in range(n_ev)]}
+    title, body, click, acts = rm.build_summary(smp, U)
+    order = sorted(smp["events"], key=lambda e: e["action"] != "buy")   # 內文與按鈕先列買進、再列賣出
+    nb = sum(e["action"] == "buy" for e in order)
+    want = [f"{U}#{e['id']}-C-rev3dn" for e in order] if n_ev <= 3 else [f"{U}#{e['id']}-C-rev3dn" for e in order[:2]] + [f"{U}signals.html"]
+    page = rm.signals_page(smp)
+    hrefs = re.findall(r'href="index\.html#([0-9A-Za-z]+)-C-rev3dn"', page)
+    if not ("http" not in body and "**" not in body and "](" not in body and "持有中" not in body and "觀察日收盤" not in body
+            and all(f"{e['name']} {e['id']}" in body for e in order) and all(e["reason"] in body for e in order if e["action"] == "sell")
+            and f"資料日期：{det['updated']}" in body and f"買進 {nb} 檔、賣出 {len(order) - nb} 檔" in title
+            and click == f"{U}signals.html" and [a["url"] for a in acts] == want and len(acts) <= 3
+            and all(a["action"] == "view" for a in acts) and hrefs == [e["id"] for e in order]):
+        bad6.append(n_ev)
+ok6 = not bad6 and rm.build_summary({**det, "events": []}, U) is None
+check("B6 通知：純文字無網址、底部按鈕每檔一個（超過 3 檔為前 2 檔＋全部）、點通知開本期訊號頁、賣出附原因、無事件不發", ok6,
+      f"不符的事件數 {bad6}" if bad6 else "測 1、3、4、6 檔")
 print(f"\n{sum(oks)}/{len(oks)} 項通過")
