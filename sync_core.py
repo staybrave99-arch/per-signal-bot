@@ -11,7 +11,7 @@ from pathlib import Path
 sys.stdout.reconfigure(encoding="utf-8")
 HERE = Path(__file__).parent
 SRC = HERE.parent
-CORE = ["trades.js", "trades_template.html", "universe.py", "strategy_data.py", "per_deviation.py", "trade_chart.py"]
+CORE = ["trades.js", "buys.js", "accum.js", "trades_template.html", "universe.py", "strategy_data.py", "per_deviation.py", "trade_chart.py"]
 
 for f in CORE:
     shutil.copy2(SRC / f, HERE / f)

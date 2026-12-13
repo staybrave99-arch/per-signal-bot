@@ -1,18 +1,20 @@
 """
-每月觀察日後：增量更新 60 檔資料 → 產生買賣點圖 → 偵測「策略 C ＋ 營收衰退＋連2跌逾10%」的實際買賣動作 → ntfy 通知
+每月觀察日後：增量更新 60 檔資料 → 偵測 B4 買進訊號（C：4月±8%・EPS2份・排除近2季衰退）→ 寫入累計帳本 → 產生網頁 → ntfy 通知
 
-  觀察日＝每月 17 日（休市順延到下一個交易日）；本程式在 17～25 日每天執行一次，
-  先用 0050 股價確認本月觀察日已經有收盤資料，且 state.json 記錄本月尚未處理，才更新資料。
+  觀察日＝每月 17 日（休市順延到下一個交易日）；本程式在 15～25 日每天執行一次（時機與通知規則見 timing.py）：
+  觀察日之前以當天收盤「暫定」、之後以觀察日收盤「確認」；每次都重抓「法定期限已過但還沒有」的財報，直到全部抓到；
+  本月出現還沒通知過的買點個股時，通知本月所有買點。觀察日已確認且財報齊全（或已到 25 日）後，本月不再執行。
   原始資料存在私有 repo（checkout 到 data/；只留計算用得到的欄位、一筆一行），每次只抓最後日期之後的資料（往前重疊一段以接收更正），
   合併後由 GitHub Actions commit 回私有 repo；新加入的個股才會從頭抓。財報只在法定期限所在月份（4、5、8、11 月）更新。
-  交易狀態從 2016-12 起依規則推算（與分析專案相同），只對最新觀察月的「實際買進／賣出」發通知。
-  網頁輸出到 site/index.html（由 GitHub Actions 發布到 GitHub Pages）。
+  用法：出現 B4 訊號就投入固定金額、買了不賣（分析專案「B4 訊號定額累積」）；通知列出本月有訊號的個股與收盤價，
+  標明「第一個月」或「持續第 N 個月」。2026-12 起觀察日確認的訊號寫進 state.json 的帳本（只記錄，通知與網頁只列買點）。
+  網頁輸出到 site/index.html（由 GitHub Actions 發布到 GitHub Pages）：本月買點個股的走勢圖。
 
 環境變數：
   NTFY_TOPIC     ntfy topic（必填，除非 --dry-run）
   NTFY_SERVER    預設 https://ntfy.sh
   FINMIND_TOKEN  FinMind token（建議；沒有時遇到流量限制會暫停等待）
-  PAGES_URL      買賣點圖網址，例 https://<帳號>.github.io/<repo>/
+  PAGES_URL      網頁網址，例 https://<帳號>.github.io/<repo>/
 用法：python run_monthly.py [--force 不看 state、本月重跑] [--dry-run 不發通知、不寫 state] [--offline 不抓資料，只用 data/ 既有資料]
 """
 import json
@@ -121,79 +123,35 @@ def observation_day(today):
 
 
 def link(pages_url, sid):
-    return f"{pages_url}#{sid}-C-rev3dn" if pages_url != "/" else ""
+    return f"{pages_url}#{sid}" if pages_url != "/" else ""
 
 
-def build_summary(res, pages_url):
-    """本期摘要通知（純文字，內文不出現網址）。回傳 (標題, 內文, 點通知開啟的網址, 底部按鈕)；沒有事件回傳 None。
-    底部按鈕：每檔一個、開到該檔買賣點圖；ntfy 每則最多 3 個按鈕，超過 3 檔時前 2 檔＋「全部 N 檔」（開本期訊號頁）。"""
-    buys = [e for e in res["events"] if e["action"] == "buy"]
-    sells = [e for e in res["events"] if e["action"] == "sell"]
-    if not buys and not sells:
+def build_summary(res, pages_url, stats=None, new=(), dropped=(), final=True, missing=()):
+    """本月買點通知（純文字，內文不出現網址）。回傳 (標題, 內文, 點通知開啟的網址, 底部按鈕)；沒有買點回傳 None。
+    列出本月「所有」買點（new 標 🆕）；dropped＝先前通知過、現在不符合的 [(代號, 名稱)]；final＝觀察日收盤已確認（否則為暫定）；
+    missing＝財報還沒抓到的個股數量用。底部按鈕：每檔一個、開到網頁上該檔的走勢圖；ntfy 每則最多 3 個按鈕，
+    超過 3 檔時前 2 檔＋「全部 N 檔」（開網頁）。stats 保留參數相容、不再顯示（通知只列買點）。"""
+    evs = res["events"]
+    if not evs:
         return None
-    def item(e):
-        s = f"- {e['name']} {e['id']}　收盤 {e['close']}"
-        if e["action"] == "sell" and e["reason"]:
-            s += f"　（{e['reason']}）"
-        return s
-    lines = [f"資料日期：{res['updated']}",
-             "策略：C 買進 ＋ 營收衰退＋連2跌逾10% 賣出", "",
-             f"🟢 買進 {len(buys)} 檔"] + ([item(e) for e in buys] or ["- 無"]) + [
-             "", f"🔴 賣出 {len(sells)} 檔"] + ([item(e) for e in sells] or ["- 無"])
-    title = f"{res['month']} 買賣訊號：買進 {len(buys)} 檔、賣出 {len(sells)} 檔"
+    new = set(new)
+    evs = sorted(evs, key=lambda e: e["id"] not in new)          # 新出現的排前面（按鈕也優先給新個股）
+    run = lambda e: "第一個月" if e["first"] else "持續第 %d 個月" % e["k"]
+    item = lambda e: f"- {e['name']} {e['id']}　收盤 {e['close']}　（{run(e)}）" + (" 🆕" if e["id"] in new else "")
+    when = res["updated"] if final else f"{res['updated']}（暫定：以當天收盤試算，17 日觀察日收盤確認）"
+    lines = [f"資料日期：{when}", "策略：B4 訊號定額累積（有訊號就買、買了不賣）", "",
+             f"🟢 本月買點 {len(evs)} 檔" + (f"（新增 {len(new)} 檔）" if new else "")] + [item(e) for e in evs]
+    if dropped:
+        lines += ["", "⚪ 先前通知、目前不符合：" + "、".join(f"{n} {i}" for i, n in dropped)]
+    if missing:
+        lines += ["", f"財報尚未齊全 {len(missing)} 檔，抓到後會再檢查"]
+    title = f"{res['month']} 買進訊號{'' if final else '（暫定）'}：{len(evs)} 檔" + (f"，新增 {len(new)} 檔" if new else "")
     if pages_url == "/":
         return title, chr(10).join(lines), None, []
-    click = f"{pages_url}signals.html"
-    evs = buys + sells
     btn = lambda e: {"action": "view", "label": f"{e['name']} {e['id']}", "url": link(pages_url, e["id"])}
     acts = [btn(e) for e in evs] if len(evs) <= 3 else [btn(e) for e in evs[:2]] + [
-        {"action": "view", "label": f"全部 {len(evs)} 檔", "url": click}]
-    return title, chr(10).join(lines), click, acts
-
-
-def signals_page(res):
-    """本期訊號頁（點通知開啟）：每檔一個連結，開到該檔的買賣點圖。"""
-    import html as _h
-    buys = [e for e in res["events"] if e["action"] == "buy"]
-    sells = [e for e in res["events"] if e["action"] == "sell"]
-    def rows(evs, cls):
-        if not evs:
-            return '<p class="none">無</p>'
-        return "".join(
-            f'<a class="item {cls}" href="index.html#{e["id"]}-C-rev3dn"><span class="nm">{_h.escape(e["name"])} <span class="id">{e["id"]}</span></span>'
-            f'<span class="px">收盤 {e["close"]}</span>'
-            + (f'<span class="why">{_h.escape(e["reason"])}</span>' if e["action"] == "sell" and e["reason"] else "")
-            + '<span class="go">買賣點圖 ›</span></a>' for e in evs)
-    return f"""<!doctype html>
-<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{res['month']} 買賣訊號</title>
-<style>
-:root {{ --bg:#f6f6f3; --surface:#fcfcfb; --ink:#0b0b0b; --ink2:#52514e; --line:#e8e7e1; --buy:#d03b3b; --sell:#2a78d6; color-scheme: light; }}
-@media (prefers-color-scheme: dark) {{ :root {{ --bg:#0d0d0d; --surface:#1a1a19; --ink:#f0efec; --ink2:#c3c2b7; --line:#2c2c2a; --buy:#e66767; --sell:#3987e5; color-scheme: dark; }} }}
-body {{ margin:0; background:var(--bg); color:var(--ink); font:16px/1.55 "Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif;
-  padding: 24px max(16px, env(safe-area-inset-right)) 40px max(16px, env(safe-area-inset-left)); }}
-main {{ max-width: 560px; margin: 0 auto; display: grid; gap: 18px; }}
-h1 {{ font-size: 1.35rem; margin: 0; }}
-.meta {{ color: var(--ink2); font-size: .9rem; margin: 4px 0 0; }}
-h2 {{ font-size: 1rem; margin: 0 0 8px; }}
-h2.buy {{ color: var(--buy); }} h2.sell {{ color: var(--sell); }}
-.item {{ display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 12px 14px; margin-bottom: 8px; background: var(--surface);
-  border: 1px solid var(--line); border-radius: 10px; color: inherit; text-decoration: none; }}
-.item.buy {{ box-shadow: inset 4px 0 0 var(--buy); }} .item.sell {{ box-shadow: inset 4px 0 0 var(--sell); }}
-.item:focus-visible {{ outline: 2px solid var(--sell); outline-offset: 2px; }}
-.nm {{ font-weight: 700; }} .id {{ font-weight: 400; color: var(--ink2); }}
-.px {{ font-variant-numeric: tabular-nums; color: var(--ink2); text-align: right; }}
-.why {{ grid-column: 1 / -1; font-size: .85rem; color: var(--ink2); }}
-.go {{ grid-column: 1 / -1; font-size: .85rem; color: var(--sell); }}
-.none {{ color: var(--ink2); margin: 0; }}
-.all {{ color: var(--ink2); font-size: .9rem; }}
-</style></head><body><main>
-<header><h1>{res['month']} 買賣訊號</h1><p class="meta">資料日期 {res['updated']}・策略 C 買進 ＋ 營收衰退＋連2跌逾10% 賣出</p></header>
-<section><h2 class="buy">🟢 買進 {len(buys)} 檔</h2>{rows(buys, "buy")}</section>
-<section><h2 class="sell">🔴 賣出 {len(sells)} 檔</h2>{rows(sells, "sell")}</section>
-<p class="all"><a href="index.html">全部個股買賣點圖</a></p>
-</main></body></html>
-"""
+        {"action": "view", "label": f"全部 {len(evs)} 檔", "url": pages_url}]
+    return title, chr(10).join(lines), pages_url, acts
 
 
 def notify(title, body, click=None, actions=(), tags=()):
@@ -211,50 +169,82 @@ def main():
     force, dry, offline = "--force" in sys.argv, "--dry-run" in sys.argv, "--offline" in sys.argv
     today = datetime.now(TW)
     month = today.strftime("%Y-%m")
+    sys.path.insert(0, str(HERE))
+    import timing                                  # noqa: E402
     state = json.loads(STATE.read_text(encoding="utf-8")) if STATE.exists() else {}
     if state.get("processed") == month and not force:
         print(f"{month} 已處理過，略過"); return
-    if not offline:
-        if today.day < OBS_DAY and not force:
-            print("還沒到觀察日"); return
-        obs = observation_day(today)
-        if not obs and not force:
-            print(f"{month} 觀察日還沒有收盤資料，明天再試"); return
-        print(f"本月觀察日 {obs}；開始抓資料", flush=True)
+    if today.day < timing.FIRST_DAY and not force and not offline:
+        print(f"還沒到 {timing.FIRST_DAY} 日"); return
+    cur = state.get("cur") if (state.get("cur") or {}).get("month") == month else {"month": month, "notified": {}, "full": False, "final_full": False}
+    obs = None if offline else observation_day(today)
+    final = bool(obs) or offline       # 離線試算視為已確認（用既有資料的最後一個觀察月）
+    print("離線試算：用 data/ 既有資料" if offline else f"本月觀察日 {obs or '尚未到（以最新收盤暫定）'}", flush=True)
 
-    sys.path.insert(0, str(HERE))
     from universe import ALL                       # noqa: E402
+    import pandas as pd                            # noqa: E402
     import strategy_data as sd                     # noqa: E402
     import trade_chart                             # noqa: E402
     DATA.mkdir(exist_ok=True); OUT.mkdir(exist_ok=True); SITE.mkdir(exist_ok=True)
+    fin = lambda sid: json.loads((DATA / f"{sid}_financial.json").read_text(encoding="utf-8")) if (DATA / f"{sid}_financial.json").exists() else []
     if not offline:
+        miss0 = set(timing.fin_missing({sid: fin(sid) for sid in ALL}, today.date()))
+        full = not cur.get("full") or (final and not cur.get("final_full"))   # 本月第一次、或觀察日確認的那次：全部資料都更新
         for k, sid in enumerate(ALL, 1):
-            n = {name: update(sid, name, ds, start) for name, ds, start in JOBS
-                 if name != "financial" or today.month in FIN_MONTHS or force or not (DATA / f"{sid}_{name}.json").exists()}
+            jobs = [(name, ds, start) for name, ds, start in JOBS if name == "price" or (full and name != "financial")
+                    or (name == "financial" and (sid in miss0 or (full and not cur.get("full") and today.month in FIN_MONTHS) or force or not (DATA / f"{sid}_{name}.json").exists()))]
+            n = {name: update(sid, name, ds, start) for name, ds, start in jobs}
             print(f"  [{k}/{len(ALL)}] {sid} 更新 " + "、".join(f"{a} {b}" for a, b in n.items() if b), flush=True)
-    for sid in ALL:
-        d = sd.build(sid, 10, cache=True)
-        d["start"] = next((i for i, r in enumerate(d["rows"]) if r["m"] >= START_M), 0)
-        (OUT / f"{sid}_strategy_data.json").write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8")
+        cur["full"] = True
+        if final:
+            cur["final_full"] = True
+    missing = timing.fin_missing({sid: fin(sid) for sid in ALL}, today.date()) if not offline else []
+    if missing:
+        print(f"財報尚未公布（應已公布 {timing.expected_quarter(today.date())}）：{'、'.join(missing)}")
+    restore = timing.provisional_patch(sd, pd) if not final else (lambda: None)
+    try:
+        for sid in ALL:
+            d = sd.build(sid, 10, cache=True)
+            d["start"] = next((i for i, r in enumerate(d["rows"]) if r["m"] >= START_M), 0)
+            (OUT / f"{sid}_strategy_data.json").write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8")
+    finally:
+        restore()
     sys.argv = [sys.argv[0]]
-    trade_chart.main()
-    (SITE / "index.html").write_bytes((OUT / "轉折買賣點.html").read_bytes())
+    trade_chart.main()          # 產生 output/trades_data.json（月資料；轉折買賣點頁已不發布）
+    import ledger as lg                            # noqa: E402
+    import site_page                               # noqa: E402
 
-    res = json.loads(subprocess.run(["node", str(HERE / "detect.js"), str(OUT / "trades_data.json")],
+    res = json.loads(subprocess.run(["node", str(HERE / "detect_b4.js"), str(OUT / "trades_data.json")],
                                     capture_output=True, text=True, encoding="utf-8", check=True).stdout)
-    print(f"最新觀察月 {res['month']}（資料至 {res['updated']}）：事件 {len(res['events'])} 個，持有中 {len(res['holding'])} 檔")
+    td = json.loads((OUT / "trades_data.json").read_text(encoding="utf-8"))
+    current = res["month"] == month
+    print(f"最新觀察月 {res['month']}（資料至 {res['updated']}，{'確認' if final else '暫定'}）：B4 買點 {len(res['events'])} 檔")
     for e in res["events"]:
-        print(f"  {'買進' if e['action'] == 'buy' else '賣出'} {e['id']} {e['name']} {e['date']} {e['close']}  {link(PAGES_URL, e['id'])}")
-    msg = build_summary(res, PAGES_URL)
-    if msg and not dry:
+        print(f"  {e['id']} {e['name']} 收盤 {e['close']}　{'第一個月' if e['first'] else '持續第 %d 個月' % e['k']}  {link(PAGES_URL, e['id'])}")
+    go, new, dropped, cur2 = timing.decide(cur, month if current else res["month"], res["events"], final, res["updated"])
+    names = {s["id"]: s["name"] for s in td["stocks"]}
+    dropped = [(i, names.get(i, "")) for i in dropped]
+    led = lg.record(state.get("ledger", {}), res) if (current and final) else state.get("ledger", {})
+    stats = {m: lg.stats(led, td, res["amt"], m) for m in lg.MODES} if led else None
+    (SITE / "index.html").write_text(site_page.build(res, td, cur2["notified"], dropped, final), encoding="utf-8")
+    (SITE / "events.json").write_text(json.dumps({**res, "final": final, "notified": cur2["notified"]}, ensure_ascii=False), encoding="utf-8")
+    msg = build_summary(res, PAGES_URL, stats, new, dropped, final, missing)
+    if dry:
+        print("（試算，不發通知、不寫 state）新增：", new, "不符合：", dropped)
+        return
+    if not current:
+        print(f"最新觀察月 {res['month']} 不是本月 {month}，不發通知、不寫 state（明天再試）")
+        return
+    if go and msg:
         notify(*msg, tags=["chart_with_upwards_trend"])
-    if not dry and res["month"] == month:
-        STATE.write_text(json.dumps({"processed": month, "updated": res["updated"], "events": res["events"],
-                                     "holding": res["holding"]}, ensure_ascii=False, indent=1), encoding="utf-8")
-    elif not dry:
-        print(f"最新觀察月 {res['month']} 不是本月 {month}，不寫 state（明天再試）")
-    (SITE / "events.json").write_text(json.dumps(res, ensure_ascii=False), encoding="utf-8")
-    (SITE / "signals.html").write_text(signals_page(res), encoding="utf-8")
+        print("已通知：新增", new)
+    else:
+        print("沒有新的買點個股，不通知")
+    st = {**state, "cur": cur2, "ledger": led, "updated": res["updated"], "events": res["events"]}
+    if timing.done(final, missing, today.day):
+        st["processed"] = month
+        print(f"{month} 完成（觀察日已確認{'、財報齊全' if not missing else '、已到 ' + str(timing.LAST_DAY) + ' 日'}）")
+    STATE.write_text(json.dumps(st, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
 if __name__ == "__main__":

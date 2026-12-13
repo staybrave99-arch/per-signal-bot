@@ -50,6 +50,31 @@ def main():
         data["stocks"].append({"id": st, "name": d["name"], "start": d["start"], "rows": rows,
                                "daily": daily_series(st, rows[d["start"]]["d"])})
         data["updated"] = d["updated"]
+    # 0050 含息指數（各觀察日，供頁面計算「空手轉 0050」的績效比較與參數最佳化；沒有 0050 資料時略過）
+    try:
+        from scorecard import market_tr
+        mkt = market_tr()
+        days = sorted({r["d"] for s in data["stocks"] for r in s["rows"]})
+        data["mkt"] = {d: round(float(mkt.asof(pd.Timestamp(d))), 8) for d in days}
+        # 0050 觀察日收盤（分割已換算成分割後基準；股價圖右軸用）
+        px50 = json.loads((DATA / "0050_price.json").read_text(encoding="utf-8"))
+        sp50 = json.loads((DATA / "0050_split.json").read_text(encoding="utf-8"))
+        adj50, _ = split_adjust(px50, [], sp50)
+        s50 = pd.Series({pd.Timestamp(x["date"]): x["close"] for x in adj50 if x["close"] > 0}).sort_index()
+        data["mktPx"] = {d: round(float(s50.asof(pd.Timestamp(d))), 4) for d in days}
+    except (ImportError, FileNotFoundError):
+        pass
+    # 參數敏感度分析（combo_grid.py）兩段平均最佳的前 5 個「買進 × 賣出」組合，套用各自的最佳參數，當成頁面內建策略 T1～T5
+    gp = OUT / "combo_grid_results.json"
+    if gp.exists():
+        g = json.loads(gp.read_text(encoding="utf-8"))
+        sc = lambda m: (m[0] + m[1]) / 2
+        ranked = sorted([c for c in g["combos"] if c["best"] is not None], key=lambda c: -sc(c["m"][c["best"]]))[:5]
+        tt = {k: (v["t"], g["fixed"][v["t"]]["cmp"]) for k, v in g["blocks"].items()}
+        data["top"] = [{"code": f"T{n}", "key": c["key"], "rule": c["rule"],
+                        "spec": {"groups": [{"op": c["op"], "conds": [{"t": tt[part][0], "cmp": tt[part][1], **p} for part, p in zip(c["parts"], c["points"][c["best"]])]}],
+                                 "rebuy": {"t": "none"}},
+                        "full": c["m"][c["best"]][0], "part": c["m"][c["best"]][1]} for n, c in enumerate(ranked, 1)]
     js_data = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
     html = ((BASE / "trades_template.html").read_text(encoding="utf-8")
             .replace("/*__TRADES__*/", (BASE / "trades.js").read_text(encoding="utf-8"))

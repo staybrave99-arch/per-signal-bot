@@ -1,10 +1,11 @@
-# 每月觀察日後偵測「策略 C ＋ 營收衰退＋連2跌逾10%」的買賣動作，ntfy 通知並更新 GitHub Pages 買賣點圖
+# 每月觀察日後偵測 B4 買進訊號（C：4月±8%・EPS2份・排除近2季衰退），寫入累計帳本，ntfy 通知並更新 GitHub Pages（推薦買進個股走勢圖）
 name: monthly-signal
 on:
   schedule:
-    # 台灣時間每月 17～25 日 21:30（UTC 13:30）。觀察日是 17 日（休市順延），
-    # 程式先確認本月觀察日已有收盤、且 state.json 記錄本月尚未處理，才抓資料；處理過的月份當天就結束（不到 1 分鐘）
-    - cron: "30 13 17-25 * *"
+    # 台灣時間每月 15～25 日 21:30（UTC 13:30）。17 日（休市順延）觀察日之前以當天收盤暫定、之後以觀察日收盤確認；
+    # 每次都重抓「法定期限已過但還沒有」的財報，有新的買點個股就通知。觀察日確認且財報齊全（或到 25 日）後，
+    # state.json 記錄本月已處理，之後當天就結束（不到 1 分鐘）
+    - cron: "30 13 15-25 * *"
   workflow_dispatch:
     inputs:
       force:
@@ -67,7 +68,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add state.json
           git diff --cached --quiet && exit 0
-          git commit -m "處理 $(TZ=Asia/Taipei date +%Y-%m) 觀察日"
+          git commit -m "B4 買點檢查 $(TZ=Asia/Taipei date +%F)"
           git pull --rebase
           git push
       - uses: actions/upload-pages-artifact@v3
@@ -84,7 +85,7 @@ jobs:
         run: |
           python - <<'EOF'
           import json, os, urllib.request
-          body = json.dumps({"topic": os.environ["NTFY_TOPIC"], "title": "買賣訊號排程執行失敗",
+          body = json.dumps({"topic": os.environ["NTFY_TOPIC"], "title": "B4 買進訊號排程執行失敗",
                              "message": "GitHub Actions 執行失敗，請查看紀錄。", "tags": ["warning"],
                              "actions": [{"action": "view", "label": "查看紀錄", "url": os.environ["RUN_URL"]}]}).encode()
           urllib.request.urlopen(urllib.request.Request("https://ntfy.sh", data=body, headers={"Content-Type": "application/json"}), timeout=30)

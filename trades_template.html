@@ -52,8 +52,8 @@ h2 { font-size: 1.02rem; margin: 0; }
 .ctl > label { display: block; font-size: .8rem; color: var(--ink2); margin-bottom: 6px; letter-spacing: .02em; }
 .ctl-stock { flex-basis: 100%; }   /* 個股獨立一列，放在價格刻度下方、緊鄰圖表 */
 .pick-stock { display: flex; gap: 4px; align-items: center; }
-.pick-stock select { font: inherit; font-size: .9rem; padding: 5px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); min-width: 0; max-width: 100%; }
-.pick-stock button { font: inherit; font-size: 1rem; line-height: 1; border: 0; width: 30px; height: 30px; border-radius: 999px; background: var(--chip); color: var(--ink); cursor: pointer; }
+.pick-stock select { font: inherit; font-size: 1.08rem; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); min-width: 0; max-width: 100%; }
+.pick-stock button { font: inherit; font-size: 1.35rem; line-height: 1; border: 0; width: 40px; height: 40px; border-radius: 999px; background: var(--chip); color: var(--ink); cursor: pointer; }
 .pick-stock select:focus-visible, .pick-stock button:focus-visible { outline: 2px solid var(--price); outline-offset: 2px; }
 .ctl > span { display: block; font-size: .8rem; color: var(--ink2); margin-bottom: 6px; letter-spacing: .02em; }
 .seg { display: flex; flex-wrap: wrap; gap: 4px; }
@@ -93,15 +93,90 @@ th:first-child, td:first-child { text-align: left; }
 td.reason { text-align: left; color: var(--ink2); font-size: .8rem; }
 .notes { font-size: .82rem; color: var(--ink2); }
 .notes ul { margin: 6px 0 0; padding-left: 1.2em; display: grid; gap: 4px; max-width: 86ch; }
+/* 賣出組合：清單、積木編輯器；條件組顏色 */
+:root { --g1: #6250d6; --g2: #0f8b8d; --g3: #b8338a; --g4: #7a7a10; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --g1: #9085e9; --g2: #3cc3c5; --g3: #e070bd; --g4: #c3c34a; } }
+:root[data-theme="dark"] { --g1: #9085e9; --g2: #3cc3c5; --g3: #e070bd; --g4: #c3c34a; }
+.combo { display: grid; gap: 12px; }
+.combo-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.combo-bar button { font: inherit; font-size: .85rem; border: 1px solid var(--line); padding: 5px 12px; border-radius: 999px; background: var(--chip); color: var(--ink); cursor: pointer; }
+.combo-bar button[aria-pressed="true"] { background: var(--chip-on); color: var(--chip-on-ink); border-color: var(--chip-on); }
+.combo-bar button:focus-visible, .ed button:focus-visible, .ed select:focus-visible, .ed input:focus-visible { outline: 2px solid var(--price); outline-offset: 2px; }
+.ed { display: grid; gap: 10px; }
+.grp { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; display: grid; gap: 8px; background: var(--bg); box-shadow: inset 4px 0 0 var(--gc); }
+.grp-h { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: .86rem; }
+.gtag { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; border-radius: 999px; background: var(--gc); color: #fff; font-weight: 700; font-size: .8rem; padding: 0 6px; }
+.cond { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: .86rem; padding: 6px 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; }
+.cond .join { color: var(--ink2); font-weight: 700; margin-right: 2px; }
+.ed select, .ed input[type=number], .ed input[type=text] { font: inherit; font-size: .86rem; padding: 3px 6px; border: 1px solid var(--axis); border-radius: 6px; background: var(--surface); color: var(--ink); }
+.ed input[type=number] { width: 4.6em; font-family: var(--f-num); }
+.ed input[type=text] { min-width: 0; }
+.ed .btn, .ed .x, .panel .btn { font: inherit; font-size: .82rem; border: 1px solid var(--line); background: var(--chip); color: var(--ink); padding: 3px 10px; border-radius: 999px; cursor: pointer; }
+.ed .x { padding: 1px 8px; margin-left: auto; color: var(--ink2); }
+.ed .btn.primary, .panel .btn.primary { background: var(--chip-on); color: var(--chip-on-ink); border-color: var(--chip-on); }
+.ed .btn:disabled, .panel .btn:disabled { opacity: .45; cursor: not-allowed; }
+.ed .row2 { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: .86rem; }
+.ed .lbl { color: var(--ink2); }
+.ed .msg { font-size: .82rem; color: var(--ink2); min-height: 1.2em; }
+.ed .share { flex: 1 1 260px; font-family: var(--f-num) !important; font-size: .78rem !important; }
+.ed-toggle { font: inherit; font-size: .85rem; border: 1px solid var(--axis); background: var(--surface); color: var(--ink); padding: 4px 12px; border-radius: 999px; cursor: pointer; }
+.ed-toggle:focus-visible { outline: 2px solid var(--price); outline-offset: 2px; }
+.panel { border-top: 1px solid var(--line); padding-top: 12px; display: grid; gap: 10px; }
+.panel p { margin: 0; font-size: .84rem; color: var(--ink2); max-width: 92ch; }
+.tool-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.ptbl { border-collapse: collapse; font-size: .82rem; width: 100%; }
+.ptbl th, .ptbl td { padding: 5px 7px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+.ptbl th { color: var(--ink2); font-weight: 500; font-size: .76rem; }
+.ptbl td.l, .ptbl th.l { text-align: left; }
+.ptbl tr.cur td { background: var(--mid); }
+.ptbl tr.pick { cursor: pointer; } .ptbl tr.pick:hover td { background: var(--mid); }
+.vals { display: flex; flex-wrap: wrap; gap: 4px; }
+.vals span { font-family: var(--f-num); font-size: .78rem; padding: 2px 7px; border-radius: 6px; background: var(--surface); border: 1px solid var(--line); }
+.vals span.best { border-color: var(--up); color: var(--up); font-weight: 700; }
+.vals span.now { box-shadow: inset 0 -2px 0 var(--ink2); }
+.vals span.bad { color: var(--muted); text-decoration: line-through; }
+[hidden] { display: none !important; }   /* 收合的編輯器與面板（直接開檔或 GitHub Pages 也要生效） */
+.rules-box { padding: 10px 16px; }
+.rules-box summary { cursor: pointer; font-weight: 700; font-size: .92rem; }
+.rules-box summary:focus-visible { outline: 2px solid var(--price); outline-offset: 2px; }
+.rules-box .rules { margin-top: 10px; }
+.rules-box .rule { cursor: default; }
+.perf { font-size: .84rem; color: var(--ink2); }
+.perf b { color: var(--ink); font-family: var(--f-num); font-weight: 500; }
+.cg-lab { font-size: .76rem; color: var(--muted); margin: 0 2px 0 8px; }
+.cg-lab:first-child { margin-left: 0; }
+.ed .rule-seg button[aria-pressed="true"] { background: var(--chip-on); color: var(--chip-on-ink); border-color: var(--chip-on); }
+.dirty { font-size: .78rem; color: var(--buy); margin-left: 4px; }
+.tip .g { margin-top: 4px; padding-top: 4px; border-top: 1px dashed var(--line); }
+.tip .g b { font-weight: 700; }
+.tip .ok { color: var(--up); } .tip .no { color: var(--muted); }
 </style>
 
 <div class="wrap">
   <header>
     <h1>轉折買賣點檢查</h1>
-    <p class="lede">在股價走勢上標出三種轉折策略的實際買進與賣出點，下方逐月列出 EPS 趨勢與股價方向，方便核對每個訊號的由來。</p>
+    <p class="lede">選一個策略組合（買進 × 賣出），在股價走勢上標出它的實際買進與賣出點；圖下方逐月列出三個基本賣出條件（EPS、營收、股價）是否成立，滑鼠移到任一月份可看每個條件的判斷。</p>
   </header>
 
-  <section class="rules" aria-label="策略規則">
+  <section class="card combo" aria-label="策略組合">
+    <div class="card-head" style="margin:0"><div><h2>策略組合（買進 × 賣出）<span class="dirty" id="dirty"></span></h2>
+      <p>每個策略＝買進策略 A／B／C ＋ 賣出條件組（含參數）。T1～T5 是「組合參數敏感度」分析中兩段平均最佳的前 5 名，已套用各自的最佳參數。賣出條件組之間為「或」，組內可選「且」或「或」；每組在股價圖上以自己的顏色與編號標示。</p></div></div>
+    <div class="combo-bar" id="combo-bar" role="group" aria-label="選擇策略組合"></div>
+    <p class="exit-note" id="exit-note" style="margin:0"></p>
+    <p class="perf" id="perf" style="margin:0"></p>
+    <div class="tool-row">
+      <button type="button" class="ed-toggle" id="ed-toggle" aria-expanded="false" aria-controls="ed">編輯策略 ▾</button>
+      <button type="button" class="ed-toggle" id="opt-toggle" aria-expanded="false" aria-controls="opt">參數最佳化 ▾</button>
+      <button type="button" class="ed-toggle" id="cmp-toggle" aria-expanded="false" aria-controls="cmp">策略比較 ▾</button>
+    </div>
+    <div class="ed" id="ed" hidden></div>
+    <div class="panel" id="opt" hidden></div>
+    <div class="panel" id="cmp" hidden></div>
+  </section>
+
+  <details class="card rules-box">
+    <summary>買進策略 A／B／C 規則說明</summary>
+    <div class="rules">
     <div class="rule" id="rule-A"><b>策略 A：上升趨勢中股價連跌兩期</b>
       <div class="row"><span>買進</span><span class="num">EPS↑股價↓ → EPS↑股價↓</span>（EPS 上升：最新與前一份財報）</div>
       <div class="row"><span>反邏輯</span><span class="num">EPS↓股價↑ → EPS↓股價↑</span>（EPS 下降：最新與前一份財報；股價連漲兩期）</div></div>
@@ -111,12 +186,10 @@ td.reason { text-align: left; color: var(--ink2); font-size: .8rem; }
     <div class="rule" id="rule-C"><b>策略 C：獲利止跌、股價急跌</b>
       <div class="row"><span>買進</span><span class="num">股價不漲 → EPS非↓股價↓</span>（EPS 最新財報為上升或不明，且最近兩季不是都低於去年同季；前一期股價跌或持平、本期跌超過 5%）</div>
       <div class="row"><span>反邏輯</span><span class="num">股價不跌 → EPS非↑股價↑</span>（EPS 最新財報為下降或不明；前一期漲或持平、本期漲超過 5%）</div></div>
-  </section>
-  <p class="exit-note" id="exit-note"></p>
+    </div>
+  </details>
 
   <section class="controls" aria-label="選擇">
-    <div class="ctl"><span>賣出規則</span><div class="seg" id="c-exit"></div></div>
-    <div class="ctl"><span>價格刻度</span><div class="seg" id="c-scale"></div></div>
     <div class="ctl ctl-stock"><label for="c-stock-sel">個股</label><div class="pick-stock"><button type="button" id="stk-prev" aria-label="上一檔">‹</button><select id="c-stock-sel"></select><button type="button" id="stk-next" aria-label="下一檔">›</button></div></div>
   </section>
 
@@ -124,17 +197,17 @@ td.reason { text-align: left; color: var(--ink2); font-size: .8rem; }
 
   <section class="card">
     <div class="card-head">
-      <div><h2 id="chart-title"></h2><p>實心標記＝實際成交；空心標記＝符合條件但沒有動作（已持有時的買訊；空手時符合賣出條件）。持有 12 個月與回落停損需要持倉才有定義，只標實際賣出。橘色底＝持有期間。</p></div>
+      <div><h2 id="chart-title"></h2><p>實心標記＝實際成交；空心標記＝符合條件但沒有動作（已持有時的買訊；空手時符合賣出條件）。賣出標記的顏色與上方數字是觸發的條件組。持有期間、自高點回落、相對買進價需要持倉才有定義，只標實際賣出。橘色底＝持有期間。</p></div>
       <div class="legend">
         <span><svg width="14" height="14" viewBox="-7 -7 14 14"><path d="M0,-6 L6,5 L-6,5 Z" fill="var(--buy)"/></svg>買進</span>
-        <span><svg width="14" height="14" viewBox="-7 -7 14 14"><path d="M0,6 L6,-5 L-6,-5 Z" fill="var(--sell)"/></svg>賣出</span>
         <span><svg width="14" height="14" viewBox="-7 -7 14 14"><path d="M0,-6 L6,5 L-6,5 Z" fill="none" stroke="var(--buy)" stroke-width="1.5"/></svg>未動作訊號</span>
         <span><i class="sw" style="background:var(--hold);outline:1px solid var(--buy)"></i>持有期間</span>
+        <span id="g-legend" style="display:contents"></span>
       </div>
     </div>
     <div class="chart" id="chart"></div>
     <div class="legend" style="margin-top:6px">
-      <span>狀態列：</span><span><i class="sw" style="background:var(--st-u)"></i>↑ 上升／上漲</span><span><i class="sw" style="background:var(--st-d)"></i>↓ 下降／下跌</span><span><i class="sw" style="background:var(--st-m)"></i>EPS 趨勢不明／近兩季一升一降／股價 ±5% 內持平</span><span>「近兩季 EPS」藍色＝最近兩季單季EPS 都低於去年同季；「營收衰退」藍色＝近 3 個月營收年增率連續 4 個月低於 −5%（與賣出規則的營收衰退相同）、紅色＝連續 4 個月高於 +5%、灰色＝其他或資料不足</span>
+      <span>方塊列：</span><span><i class="sw" style="background:var(--st-d)"></i>該基本組合的賣出條件成立</span><span><i class="sw" style="background:var(--st-u)"></i>反向（明顯轉好）</span><span><i class="sw" style="background:var(--st-m)"></i>其他或資料不足</span><span>三列對應基本組合（預設參數）：「EPS（S1）」藍＝最近 2 季單季 EPS 都低於去年同季、紅＝都高於；「營收（S2）」藍＝近 3 月營收年增率連 4 個月 < −5%、紅＝連 4 個月 > +5%；「股價（S3）」藍＝觀察日收盤連 2 個月下跌且合計跌逾 10%、紅＝連 2 個月上漲且合計漲逾 10%；灰＝其他或資料不足</span>
     </div>
   </section>
 
@@ -151,7 +224,7 @@ td.reason { text-align: left; color: var(--ink2); font-size: .8rem; }
       <li><b>EPS 以財報為單位</b>：策略 A 要求最新財報與前一份財報的 EPS 趨勢都成立（買進看上升、反邏輯賣出看下降）；策略 B 只看最新財報；策略 C 要求最新財報不是下降趨勢（上升或不明都可以，4 季中至少 2 季成長），而且最近兩季不是都低於去年同季。不用固定月數往前推，避免 2 月時兩期用到同一份財報、5 月時跳過一份。</li>
       <li><b>EPS 趨勢</b>：觀察日時已公布的最近 4 季，單季EPS 各與去年同季比較；至少 3 季較高＝上升（↑）、至少 3 季較低＝下降（↓）、2 比 2＝不明（該月無法形成訊號）。財報依法定期限判斷是否可用。</li>
       <li><b>成交</b>：訊號月份的觀察日收盤價。空手時遇到買訊買進，持有時遇到賣訊賣出；一次只持有一個部位。</li>
-      <li><b>賣出規則</b>可切換：反邏輯（EPS 與股價方向都反過來）、反邏輯＋回落 30% 停損、EPS 連兩季衰退（最近兩季單季EPS 都低於去年同季）、EPS 連兩季衰退且股價連 3 個月下跌、近 3 月營收年增率連續 4 個月低於 −5%（可再加上股價連 2 個月下跌合計超過 10%）、持有 12 個月、回落 30% 停損。回落停損<b>逐日</b>檢查：持有期間追蹤每日含息收盤（還原權息股價）的最高點，某日收盤回落 ≥30% 就以當天收盤賣出；其他規則在觀察日判斷。用含息計算是為了避免除息當天的價格下跌被誤判；「距高點（股價）」欄是未還原股價的回落，通常會多出約一年的股利率。賣出當月不再買進；期末仍持有的以最新收盤價計算，標示「持有中」。</li>
+      <li><b>賣出組合</b>由積木組成：營收（近 3 月營收年增率，最近 X 個月中至少 K 個月低於或高於 Y%）、股價（近 N 個月合計跌逾 D%，可要求每個月都下跌）、EPS（最近 Q 季中至少 K 季單季 EPS 低於去年同季）、反邏輯（所選買進策略的反向訊號）、自高點回落 P%、持有滿 M 個月、相對買進價（停利／停損）。預設的「最佳」組合＝營收衰退（4 個月都 < −5%）且股價連 2 個月下跌、合計逾 10%。<b>自高點回落</b>單獨成組或在「或」組內時<b>逐日</b>檢查，某日含息收盤自持有期間高點回落達門檻就以當天收盤賣出；在「且」組內與其他條件併用時於觀察日檢查。其他積木都在觀察日判斷。用含息計算是為了避免除息當天的價格下跌被誤判；「距高點（股價）」欄是未還原股價的回落，通常會多出約一年的股利率。賣出當月不再買進；期末仍持有的以最新收盤價計算，標示「持有中」。自訂組合存在這個瀏覽器；可用分享碼搬到其他裝置。</li>
       <li><b>賣後 6／12 個月</b>：賣出後股價（含息）的變化。正數代表賣出後還在漲，也就是賣太早；負數代表躲過下跌。</li>
       <li>分割（面額變更，例如材料-KY 2025-06 1 拆 10）前的股價已依比例換算成分割後的基準。</li>
       <li>期間 <span id="span"></span>；買進持有的對照報酬同樣含息。</li>
@@ -165,53 +238,68 @@ td.reason { text-align: left; color: var(--ink2); font-size: .8rem; }
 (function () {
   "use strict";
   var DATA = /*__DATA__*/null;
-  var P = { stock: DATA.stocks[0].id, rule: "C", exit: "rev3dn", scale: "auto" };   /* 預設：買進 C ＋ 營收衰退＋連2跌逾10% */
-  try { var sv = JSON.parse(localStorage.getItem("trade-check-v3") || "null"); if (sv) Object.assign(P, sv); } catch (e) {}
-  /* 網址 #2408 指定個股；#2408-C-rev3dn 另外指定買進策略與賣出規則（ntfy 通知的連結用） */
+  var P = { stock: DATA.stocks[0].id, rule: "C", combo: "cur", scale: "auto" };   /* 預設：現行策略 T0（買進 C ＋ 營收衰退＋連2跌逾10%）；價格刻度固定自動 */
+  try { var sv = JSON.parse(localStorage.getItem("trade-check-v3") || "null"); if (sv) ["stock", "rule", "combo"].forEach(function (k) { if (sv[k]) P[k] = sv[k]; }); } catch (e) {}
+  function savePrefs() { try { localStorage.setItem("trade-check-v3", JSON.stringify(P)); } catch (e) {} }
+  /* 網址 #2408 指定個股；#2408-C-rev3dn（或 #2408-C-S2 等組合代號）另外指定買進策略與賣出組合（ntfy 通知的連結用） */
   function applyHash() {
-    var h = decodeURIComponent((location.hash || "").slice(1)).split("-"), ex = h.slice(2).join("_");
+    var h = decodeURIComponent((location.hash || "").slice(1)).split("-");
     if (h[0] && DATA.stocks.some(function (s) { return s.id === h[0]; })) P.stock = h[0];
     if (h[1] && h[1] in Trades.BUY) P.rule = h[1];
-    if (h.length > 2 && Trades.EXITS.indexOf(h.slice(2).join("-")) >= 0) P.exit = h.slice(2).join("-");
-    else if (ex && Trades.EXITS.indexOf(ex) >= 0) P.exit = ex;
+    var tail = h.slice(2).join("-");
+    if (tail === Trades.BEST) P.combo = "cur";
+    else if (tail) { var c = allCombos().filter(function (x) { return x.code === tail.toUpperCase(); })[0]; if (c) P.combo = c.id; }
   }
+
+  /* ---------- 策略組合（買進 × 賣出）：內建 T0 現行、T1～T5 參數最佳前 5 名；自訂 U1、U2…（存在本機） ---------- */
+  var CKEY = "trade-strategies-v1", OLDKEY = "trade-combos-v1", MAXG = 4, MAXC = 6;
+  var clone = function (o) { return JSON.parse(JSON.stringify(o)); };
+  /* 內建：S0 最佳、S1～S3 基本組合（預設參數）；自訂：U1、U2…（名稱依條件自動產生） */
+  var g1 = function (c) { return { groups: [{ op: "and", conds: [c] }], rebuy: { t: "none" } }; };
+  /* 賣出範本（編輯器「套用賣出範本」用）：S0 現行、S1～S3 基本組合（預設參數） */
+  var TEMPLATES = [
+    { code: "S0", label: "現行：營收＋股價", spec: Trades.normSpec(Trades.PRESETS[Trades.BEST]) },
+    { code: "S1", label: "EPS", spec: Trades.normSpec(g1({ t: "eps", q: 2, cmp: "ge", k: 2 })) },
+    { code: "S2", label: "營收", spec: Trades.normSpec(g1({ t: "rev", x: 4, k: 4, cmp: "lt", y: -5 })) },
+    { code: "S3", label: "股價", spec: Trades.normSpec(g1({ t: "px", n: 2, cmp: "lt", d: -10, each: true })) }];
+  var BUILTINS = [{ id: "cur", code: "T0", label: "現行", rule: "C", spec: TEMPLATES[0].spec, builtin: true }].concat((DATA.top || []).map(function (x, i) {
+    return { id: "top" + (i + 1), code: x.code, label: "參數最佳第 " + (i + 1) + " 名", rule: x.rule, spec: Trades.normSpec(x.spec), builtin: true, top: true };
+  }));
+  var BUILTIN = BUILTINS[0];
+  var combos = [];
+  try {
+    var raw = JSON.parse(localStorage.getItem(CKEY) || "null");
+    if (!raw) raw = (JSON.parse(localStorage.getItem(OLDKEY) || "[]") || []).map(function (c) { return { id: c.id, code: c.code, rule: "C", spec: c.spec }; });   /* 舊版只存賣出組合：買進補 C */
+    combos = (raw || []).filter(function (c) { return c && c.id && c.spec; }).map(function (c) { return { id: c.id, code: c.code, rule: c.rule in Trades.BUY ? c.rule : "C", spec: Trades.normSpec(c.spec) }; });
+  } catch (e) { combos = []; }
+  function nextCode() { var n = 0; combos.forEach(function (c) { var m = /^U(\d+)$/.exec(c.code || ""); if (m) n = Math.max(n, +m[1]); }); return "U" + (n + 1); }
+  combos.forEach(function (c) { if (!/^U\d+$/.test(c.code || "")) c.code = nextCode(); });
+  function saveCombos() { try { localStorage.setItem(CKEY, JSON.stringify(combos)); return true; } catch (e) { return false; } }
+  function allCombos() { return BUILTINS.concat(combos); }
+  function comboName(c) { return c.rule + "×" + Trades.specName(c.spec); }
+  var specKey = function (s) { var n = Trades.normSpec(s); return JSON.stringify([n.groups, n.rebuy]); };
+  var stratKey = function (rule, s) { return rule + "|" + specKey(s); };
   applyHash();
-  window.addEventListener("hashchange", function () { applyHash(); render(); });
+  window.addEventListener("hashchange", function () { applyHash(); selectCombo(P.combo); });
   if (!DATA.stocks.some(function (s) { return s.id === P.stock; })) P.stock = DATA.stocks[0].id;
-  if (Trades.EXITS.indexOf(P.exit) < 0) P.exit = "rev3dn";
   if (!(P.rule in Trades.BUY)) P.rule = "C";
-  var EXIT_TEXT = {
-    mirror_trail: "<b>賣出：</b>出現反邏輯訊號（觀察日），或含息收盤從持有期間最高點回落 30%（逐日），任一成立就賣。這些股票波動大，逐日停損常賣在波段低點，賣出後多半反彈，報酬明顯變差。",
-    mirror: "<b>賣出：</b>只在出現反邏輯訊號時賣出（EPS 下降趨勢且股價走勢符合）。持有期間往往很長，累積報酬最高，但持有中的回落也最深。",
-    rev3: "<b>賣出：</b>近 3 個月營收合計的年增率<b>連續 4 個月</b>低於 <b>−5%</b>（觀察日時以上個月、上 2、上 3、上 4 個月為結尾各算一次），不看股價。",
-    rev3dn: "<b>賣出：</b>營收衰退（近 3 個月營收年增率連續 4 個月低於 −5%），而且觀察日收盤連續 2 個月下跌、兩個月合計跌幅超過 10%，同時成立才賣。",
-    mirror_rev3: "<b>賣出：</b>同一個觀察日同時出現反邏輯訊號（依所選買進策略）與營收衰退（近 3 個月營收年增率連續 4 個月低於 −5%）才賣。兩個條件都要成立，觸發次數少（A、B 幾乎不會觸發）。",
-    mirror_rev3d: "<b>賣出：</b>反邏輯＋營收衰退，另要求<b>最新</b>一個近 3 月營收年增率仍低於 <b>−10%</b>。營收衰退已收斂到 −5%～−10%（快要回升）時不賣，避免在營收谷底、股價已經先漲時賣出。",
-    mirror_rev3_rp: "<b>賣出：</b>同「反邏輯＋營收衰退」。<b>賣飛回補：</b>賣出後，只要某個觀察日的含息股價高於賣出時，就在該觀察日買回（不必等買進訊號）。原本的買進訊號照常有效。標籤「回補」＝回補買進。",
-    mirror_rev3_rr: "<b>賣出：</b>同「反邏輯＋營收衰退」。<b>營收回升回補：</b>賣出後 <b>12 個月內</b>，若近 3 個月營收年增率連續 4 個月高於 +5%（下方「營收衰退」列轉紅），就在該觀察日買回；超過 12 個月只等買進訊號。原本的買進訊號照常有效。標籤「回補」＝回補買進。",
-    dec2p3: "<b>賣出：</b>最近兩季的單季EPS 都低於去年同季，而且觀察日收盤連續 3 個月下跌（每個月都比前一個月低），兩者同時成立就在觀察日賣出。",
-    dec2: "<b>賣出：</b>最近兩季的單季EPS 都低於去年同季就賣（觀察日判斷，不看股價）。比「4 季中 3 季衰退」更早反應獲利轉弱。",
-    hold12: "<b>賣出：</b>買進後持有滿 12 個月賣出，之後等下一個買訊。",
-    trail30: "<b>賣出：</b>含息收盤從持有期間最高點回落 30% 就在當天賣出（逐日檢查的移動停損）。"
-  };
-  var OPTS = {
-    exit: [["mirror", "反邏輯"], ["dec2", "EPS 連兩季衰退"], ["dec2p3", "EPS連兩季衰退＋股價連3跌"], ["rev3", "營收衰退"], ["rev3dn", "營收衰退＋連2跌逾10%"], ["mirror_rev3", "反邏輯＋營收衰退"], ["mirror_rev3d", "反邏輯＋營收深度衰退"], ["mirror_rev3_rp", "反邏輯＋營收衰退，賣飛回補"], ["mirror_rev3_rr", "反邏輯＋營收衰退，營收回升回補(12月)"], ["mirror_trail", "反邏輯＋回落30%"], ["hold12", "持有 12 個月"], ["trail30", "回落 30%"]],
-    scale: [["auto", "自動"], ["lin", "線性"], ["log", "對數"]]
-  };
+  function findCombo(id) { return allCombos().filter(function (c) { return c.id === id; })[0]; }
+  var draft, dirty = false, delArm = null;
+  function isDirty() { var c = findCombo(P.combo) || BUILTIN; return !draft || stratKey(P.rule, draft) !== stratKey(c.rule, c.spec); }
+  function selectCombo(id) {
+    var c = findCombo(id) || BUILTIN;
+    P.combo = c.id; P.rule = c.rule; savePrefs();
+    draft = clone(c.spec); dirty = false; delArm = null;
+    renderCombos(); renderEditor(); render();
+  }
+  var GC = ["var(--g1)", "var(--g2)", "var(--g3)", "var(--g4)"];
+  var CIRC = ["①", "②", "③", "④"];
   var $ = function (id) { return document.getElementById(id); };
   var pct = function (v) { return v === null || v === undefined ? "—" : (v > 0 ? "+" : "") + (v * 100).toFixed(1) + "%"; };
   var cls = function (v) { return !v ? "" : v > 0 ? "up" : "down"; };
   var ST = function (s) { return s ? "EPS" + (s[0] === "U" ? "↑" : "↓") + " 股價" + (s[1] === "U" ? "↑" : "↓") : "無法分類"; };
   var TR = { U: "上升", D: "下降", M: "不明" };
 
-  Object.keys(OPTS).forEach(function (k) {
-    OPTS[k].forEach(function (o) {
-      var b = document.createElement("button");
-      b.type = "button"; b.id = "btn-" + k + "-" + o[0]; b.textContent = o[1]; b.dataset.k = k; b.dataset.v = o[0];
-      b.addEventListener("click", function () { P[k] = o[0]; try { localStorage.setItem("trade-check-v3", JSON.stringify(P)); } catch (e) {} render(); });
-      $("c-" + k).appendChild(b);
-    });
-  });
   /* 個股：依分組的下拉選單＋上一檔／下一檔 */
   var NAME = {}; DATA.stocks.forEach(function (s) { NAME[s.id] = s.name; });
   var ORDER = [];
@@ -222,22 +310,330 @@ td.reason { text-align: left; color: var(--ink2); font-size: .8rem; }
       g[1].forEach(function (id) { var o = document.createElement("option"); o.value = id; o.textContent = NAME[id] + " " + id; og.appendChild(o); ORDER.push(id); });
       sel.appendChild(og);
     });
-    var go = function (id) { P.stock = id; try { localStorage.setItem("trade-check-v3", JSON.stringify(P)); } catch (e) {} render(); };
+    var go = function (id) { P.stock = id; savePrefs(); render(); };
     sel.addEventListener("change", function () { go(sel.value); });
     var step = function (d) { var k = ORDER.indexOf(P.stock); go(ORDER[(k + d + ORDER.length) % ORDER.length]); };
     $("stk-prev").addEventListener("click", function () { step(-1); });
     $("stk-next").addEventListener("click", function () { step(1); });
   })();
-  /* 策略說明卡也可直接點選（滑鼠或鍵盤 Enter／空白鍵） */
-  ["A", "B", "C"].forEach(function (r) {
-    var el = $("rule-" + r);
-    el.setAttribute("role", "button"); el.tabIndex = 0;
-    el.insertAdjacentHTML("afterbegin", "<span class=\"pick\"></span>");
-    var pick = function () { P.rule = r; try { localStorage.setItem("trade-check-v3", JSON.stringify(P)); } catch (e) {} render(); };
-    el.addEventListener("click", pick);
-    el.addEventListener("keydown", function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); pick(); } });
-  });
   $("src").textContent = "資料：FinMind（證交所股價、公開資訊觀測站財報、除權息結果），更新至 " + DATA.updated + "。";
+
+  /* ---------- 組合清單 ---------- */
+  function renderCombos() {
+    var bar = $("combo-bar"); bar.innerHTML = "";
+    var lab = function (s) { var e = document.createElement("span"); e.className = "cg-lab"; e.textContent = s; bar.appendChild(e); };
+    allCombos().forEach(function (c, i) {
+      if (i === 0) lab("現行");
+      if (c.top && c.code === "T1") lab("參數最佳前 5 名");
+      if (!c.builtin && c === combos[0]) lab("我的");
+      var b = document.createElement("button"); b.type = "button"; b.id = "combo-" + c.id;
+      var nm = c.rule + "×" + Trades.specName(c.spec);
+      b.textContent = (c.id === "cur" ? "★ " : "") + c.code + " " + (nm.length > 22 ? nm.slice(0, 21) + "…" : nm);
+      b.title = c.code + "　" + comboName(c); b.setAttribute("aria-pressed", String(c.id === P.combo));
+      b.addEventListener("click", function () { selectCombo(c.id); }); bar.appendChild(b);
+    });
+  }
+
+  /* ---------- 積木編輯器 ---------- */
+  var BL = Trades.BLOCKS, BORDER = ["rev", "px", "eps", "mirror", "trail", "hold", "entry"];
+  function defCond(tp) { var o = { t: tp }, ps = BL[tp].params; for (var k in ps) o[k] = Array.isArray(ps[k][0]) ? ps[k][1] : ps[k][2]; return o; }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]; }); }
+  function num(id, v, lo, hi, step, ph) {
+    return "<input type=\"number\" id=\"" + id + "\" value=\"" + (v === null || v === undefined ? "" : v) + "\" min=\"" + lo + "\" max=\"" + hi + "\" step=\"" + (step || 1) + "\"" + (ph ? " placeholder=\"" + ph + "\"" : "") + ">";
+  }
+  function sel(id, v, opts) { return "<select id=\"" + id + "\">" + opts.map(function (o) { return "<option value=\"" + o[0] + "\"" + (String(o[0]) === String(v) ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select>"; }
+  var OPSEL = [["lt", "小於 <"], ["le", "小於或等於 ≤"], ["gt", "大於 >"], ["ge", "大於或等於 ≥"]];
+  function condHTML(c, id) {
+    switch (c.t) {
+      case "rev": return "近 3 月營收年增率，最近 " + num(id + "-x", c.x, 1, 4) + " 個月中至少 " + num(id + "-k", c.k, 1, 4) + " 個月 " + sel(id + "-cmp", c.cmp, OPSEL) + " " + num(id + "-y", c.y, -50, 50, 0.5) + " %";
+      case "px": return "觀察日收盤近 " + num(id + "-n", c.n, 1, 6) + " 個月合計漲跌幅 " + sel(id + "-cmp", c.cmp, OPSEL) + " " + num(id + "-d", c.d, -50, 50, 0.5) + " %（負值＝下跌）　<label><input type=\"checkbox\" id=\"" + id + "-each\"" + (c.each ? " checked" : "") + "> 每個月都下跌</label>";
+      case "eps": return "最近 " + num(id + "-q", c.q, 1, 4) + " 季中，單季 EPS 低於去年同季的季數 " + sel(id + "-cmp", c.cmp, OPSEL) + " " + num(id + "-k", c.k, 0, 4) + " 季";
+      case "mirror": return "<span class=\"lbl\">所選買進策略（目前 " + P.rule + "）的反向訊號</span>";
+      case "trail": return "持有期間含息高點回落 " + num(id + "-p", c.p, 5, 80) + " %";
+      case "hold": return "持有滿 " + num(id + "-m", c.m, 1, 60) + " 個月";
+      case "entry": return "停利：漲 " + num(id + "-g", c.g, 1, 500, 1, "不設") + " %　停損：跌 " + num(id + "-l", c.l, 1, 90, 1, "不設") + " %";
+    }
+    return "";
+  }
+  function renderEditor() {
+    var sp = draft, h = "";
+    dirty = isDirty();
+    h += "<div class=\"row2\"><span class=\"lbl\">買進策略</span><span class=\"rule-seg\" style=\"display:inline-flex;gap:4px\">" + ["A", "B", "C"].map(function (r) {
+      return "<button type=\"button\" class=\"btn\" data-act=\"rule\" data-r=\"" + r + "\" aria-pressed=\"" + (P.rule === r) + "\">" + r + "</button>"; }).join("") + "</span>" +
+      "<span class=\"lbl\">（A：上升趨勢中股價連跌兩期；B：由跌轉漲；C：獲利止跌、股價急跌。詳見下方「買進策略規則說明」）</span></div>";
+    h += "<div class=\"row2\"><span class=\"lbl\">套用賣出範本</span>" + TEMPLATES.map(function (x) { return "<button type=\"button\" class=\"btn\" data-act=\"tpl\" data-t=\"" + x.code + "\" title=\"" + esc(Trades.specName(x.spec)) + "\">" + x.code + " " + x.label + "</button>"; }).join("") + "<span class=\"lbl\">（會取代下方的賣出條件）</span></div>";
+    sp.groups.forEach(function (g, gi) {
+      h += "<div class=\"grp\" style=\"--gc:" + GC[gi] + "\"><div class=\"grp-h\"><span class=\"gtag\">" + (gi + 1) + "</span><b>條件組 " + CIRC[gi] + "</b>" +
+        "<span class=\"lbl\">組內</span>" + sel("g" + gi + "-op", g.op, [["and", "且（全部成立）"], ["or", "或（任一成立）"]]) +
+        "<button type=\"button\" class=\"x\" data-act=\"delg\" data-g=\"" + gi + "\" aria-label=\"刪除條件組 " + (gi + 1) + "\">刪除條件組</button></div>";
+      g.conds.forEach(function (c, ci) {
+        var id = "g" + gi + "c" + ci;
+        h += "<div class=\"cond\">" + (ci ? "<span class=\"join\">" + (g.op === "or" ? "或" : "且") + "</span>" : "") +
+          sel(id + "-t", c.t, BORDER.map(function (k) { return [k, BL[k].label]; })) + " " + condHTML(c, id) +
+          "<button type=\"button\" class=\"x\" data-act=\"delc\" data-g=\"" + gi + "\" data-c=\"" + ci + "\" aria-label=\"刪除這個條件\">✕</button></div>";
+      });
+      h += "<div class=\"row2\"><button type=\"button\" class=\"btn\" data-act=\"addc\" data-g=\"" + gi + "\"" + (g.conds.length >= MAXC ? " disabled" : "") + ">＋ 條件</button></div></div>";
+    });
+    if (!sp.groups.length) h += "<p class=\"msg\">目前沒有賣出條件（買進後一直持有）。按「＋ 條件組」新增。</p>";
+    h += "<div class=\"row2\"><button type=\"button\" class=\"btn\" data-act=\"addg\"" + (sp.groups.length >= MAXG ? " disabled" : "") + ">＋ 條件組</button><span class=\"lbl\">（條件組之間為「或」，最多 " + MAXG + " 組）</span></div>";
+    var rb = sp.rebuy;
+    h += "<div class=\"row2\"><span class=\"lbl\">賣出後回補</span>" + sel("rb-t", rb.t, [["none", "不回補"], ["rev", "營收回升回補"], ["above", "賣飛回補"]]);
+    if (rb.t === "rev") h += " 賣出後 " + num("rb-win", rb.win, 1, 120, 1, "不限") + " 個月內，最近 " + num("rb-x", rb.x, 1, 4) + " 個月中至少 " + num("rb-k", rb.k, 1, 4) + " 個月營收年增 " + sel("rb-cmp", rb.cmp, OPSEL) + " " + num("rb-y", rb.y, -50, 50, 0.5) + " %";
+    if (rb.t === "above") h += " 賣出後 " + num("rb-win", rb.win, 1, 120, 1, "不限") + " 個月內，含息股價高於賣出價 " + num("rb-r", rb.r, 0, 100, 0.5) + " %";
+    h += "</div>";
+    var cur = findCombo(P.combo) || BUILTIN;
+    h += "<div class=\"row2\"><span class=\"lbl\">名稱（自動）</span><b>" + esc(P.rule + "×" + Trades.specName(draft)) + "</b></div>";
+    h += "<div class=\"row2\"><button type=\"button\" class=\"btn primary\" data-act=\"saveas\">另存新策略（代號 " + nextCode() + "）</button>" +
+      "<button type=\"button\" class=\"btn\" data-act=\"save\"" + (cur.builtin ? " disabled title=\"內建策略不能覆寫，請另存新策略\"" : "") + ">儲存</button>" +
+      "<button type=\"button\" class=\"btn\" data-act=\"revert\"" + (dirty ? "" : " disabled") + ">還原</button>" +
+      "<button type=\"button\" class=\"btn\" data-act=\"del\"" + (cur.builtin ? " disabled" : "") + ">" + (delArm === cur.id ? "確定刪除？" : "刪除") + "</button></div>";
+    h += "<div class=\"row2\"><label class=\"lbl\" for=\"cb-share\">分享碼</label><input type=\"text\" class=\"share\" id=\"cb-share\" placeholder=\"按「產生」取得目前策略的分享碼；或貼上分享碼後按「匯入」\">" +
+      "<button type=\"button\" class=\"btn\" data-act=\"code\">產生並複製</button><button type=\"button\" class=\"btn\" data-act=\"import\">匯入</button></div>";
+    h += "<p class=\"msg\" id=\"cb-msg\" aria-live=\"polite\"></p>";
+    $("ed").innerHTML = h;
+  }
+  function msg(s) { var e = $("cb-msg"); if (e) e.textContent = s; }
+  function changed(structural) {
+    draft = Trades.normSpec(draft); dirty = true; delArm = null;
+    if (structural) renderEditor(); else syncInputs();
+    render();
+  }
+  /* 參數經過範圍檢查後回填到輸入框（不重畫，避免游標跳走） */
+  function syncInputs() {
+    draft.groups.forEach(function (g, gi) {
+      g.conds.forEach(function (c, ci) { var id = "g" + gi + "c" + ci; for (var k in c) { var el = $(id + "-" + k); if (el && el.type === "number") el.value = c[k] === null ? "" : c[k]; } });
+    });
+    ["win", "x", "k", "y", "r"].forEach(function (k) { var el = $("rb-" + k); if (el && draft.rebuy[k] !== undefined) el.value = draft.rebuy[k] === null ? "" : draft.rebuy[k]; });
+  }
+  $("ed").addEventListener("change", function (ev) {
+    var el = ev.target, id = el.id || "", m;
+    if (!id || id === "cb-share") return;
+    if ((m = id.match(/^g(\d+)-op$/))) { draft.groups[+m[1]].op = el.value; return changed(true); }
+    if ((m = id.match(/^g(\d+)c(\d+)-t$/))) { draft.groups[+m[1]].conds[+m[2]] = defCond(el.value); return changed(true); }
+    if ((m = id.match(/^g(\d+)c(\d+)-(\w+)$/))) {
+      var c = draft.groups[+m[1]].conds[+m[2]], k = m[3];
+      c[k] = el.type === "checkbox" ? el.checked : el.tagName === "SELECT" ? el.value : (el.value === "" ? null : +el.value);
+      return changed(false);
+    }
+    if (id === "rb-t") {
+      draft.rebuy = el.value === "rev" ? { t: "rev", x: 4, k: 4, cmp: "gt", y: 5, win: Trades.REBUYWIN } : el.value === "above" ? { t: "above", r: 0, win: null } : { t: "none" };
+      return changed(true);
+    }
+    if ((m = id.match(/^rb-(\w+)$/))) { draft.rebuy[m[1]] = el.tagName === "SELECT" ? el.value : el.value === "" ? null : +el.value; return changed(false); }
+  });
+  $("ed").addEventListener("click", function (ev) {
+    var b = ev.target.closest("button"); if (!b || b.disabled) return;
+    var act = b.dataset.act, gi = +b.dataset.g, ci = +b.dataset.c, cur = findCombo(P.combo) || BUILTIN;
+    if (act === "rule") { P.rule = b.dataset.r; savePrefs(); return changed(true); }
+    if (act === "tpl") { draft = clone(TEMPLATES.filter(function (x) { return x.code === b.dataset.t; })[0].spec); return changed(true); }
+    if (act === "addg") { draft.groups.push({ op: "and", conds: [defCond("rev")] }); return changed(true); }
+    if (act === "delg") { draft.groups.splice(gi, 1); return changed(true); }
+    if (act === "addc") { draft.groups[gi].conds.push(defCond("px")); return changed(true); }
+    if (act === "delc") { draft.groups[gi].conds.splice(ci, 1); if (!draft.groups[gi].conds.length) draft.groups.splice(gi, 1); return changed(true); }
+    var same = allCombos().filter(function (c) { return stratKey(c.rule, c.spec) === stratKey(P.rule, draft); })[0];
+    if (act === "saveas") {
+      if (same) { P.combo = same.id; savePrefs(); draft = clone(same.spec); renderCombos(); renderEditor(); render(); return msg("已有相同內容的策略 " + same.code + "，已切換過去。"); }
+      var nc = { id: "c" + Date.now().toString(36), code: nextCode(), rule: P.rule, spec: Trades.normSpec(draft) };
+      combos.push(nc);
+      if (!saveCombos()) { combos.pop(); return msg("這個瀏覽器無法儲存（可能是私密瀏覽），請改用分享碼保存。"); }
+      P.combo = nc.id; savePrefs(); renderCombos(); renderEditor(); render(); return msg("已另存為 " + nc.code + "：" + comboName(nc) + "。");
+    }
+    if (act === "save" && !cur.builtin) {
+      if (same && same.id !== cur.id) return msg("和 " + same.code + " 內容相同，不另外儲存。");
+      cur.spec = Trades.normSpec(draft); cur.rule = P.rule;
+      if (!saveCombos()) return msg("這個瀏覽器無法儲存，請改用分享碼保存。");
+      dirty = false; renderCombos(); renderEditor(); render(); return msg("已儲存 " + cur.code + "：" + comboName(cur) + "。");
+    }
+    if (act === "revert") return selectCombo(cur.id);
+    if (act === "del" && !cur.builtin) {
+      if (delArm !== cur.id) { delArm = cur.id; renderEditor(); return msg("再按一次「確定刪除？」就會刪除 " + cur.code + "。"); }
+      combos = combos.filter(function (c) { return c.id !== cur.id; }); saveCombos();
+      return selectCombo("best");
+    }
+    if (act === "code") {
+      var code = "PER1:" + btoa(unescape(encodeURIComponent(JSON.stringify({ rule: P.rule, spec: Trades.normSpec(draft) }))));
+      $("cb-share").value = code; $("cb-share").select();
+      var done = function () { msg("分享碼已複製。在另一台裝置貼到「分享碼」欄並按「匯入」。"); };
+      try { navigator.clipboard.writeText(code).then(done, function () { msg("已產生分享碼並選取，請按 Ctrl+C 複製。"); }); } catch (e) { msg("已產生分享碼並選取，請按 Ctrl+C 複製。"); }
+      return;
+    }
+    if (act === "import") {
+      var v = ($("cb-share").value || "").trim();
+      try {
+        if (v.indexOf("PER1:") !== 0) throw 0;
+        var o = JSON.parse(decodeURIComponent(escape(atob(v.slice(5)))));
+        var isp = Trades.normSpec(o.spec), irule = o.rule in Trades.BUY ? o.rule : "C";
+        var dup = allCombos().filter(function (c) { return stratKey(c.rule, c.spec) === stratKey(irule, isp); })[0];
+        if (dup) { selectCombo(dup.id); return msg("已有相同內容的策略 " + dup.code + "，已切換過去。"); }
+        var ic = { id: "c" + Date.now().toString(36), code: nextCode(), rule: irule, spec: isp };
+        combos.push(ic); saveCombos(); P.combo = ic.id; P.rule = irule; savePrefs(); draft = clone(ic.spec);
+        renderCombos(); renderEditor(); render(); return msg("已匯入為 " + ic.code + "：" + comboName(ic) + "。");
+      } catch (e) { return msg("分享碼格式不正確：請貼上以 PER1: 開頭的完整分享碼。"); }
+    }
+  });
+
+  /* ---------- 績效計算：全部個股 × 兩段期間（全期、截至 2022-09），方法與「資金效率」分析相同 ----------
+     比一直持有（年化）＝各檔〔(策略對數成長 − 一直持有對數成長) ÷ 年數〕的平均，再換成百分比；
+     空手轉 0050＝空手期間改持有 0050（含息）；空手放現金＝空手期間報酬為 0 */
+  var CUT = "2022-09", MK = DATA.mkt || null, MINS = 20;
+  function evalAll(rule, spec) { return Trades.perfAll(DATA.stocks, MK, rule, spec, CUT, MINS); }
+  var CACHE = {};
+  function score(rule, spec) { var k = rule + "|" + specKey(spec); return CACHE[k] || (CACHE[k] = evalAll(rule, spec)); }
+  var ann = function (v) { return Math.exp(v) - 1; };
+  var pa = function (v) { return "<span class=\"" + cls(v) + "\">" + pct(ann(v)) + "</span>"; };
+
+  /* ---------- 參數最佳化：逐一調整每個參數（其他參數固定），以兩段平均最高者為準，重複到不再改善（最多 3 輪） ---------- */
+  var GRID = {
+    rev: { x: [1, 2, 3, 4], k: [1, 2, 3, 4], y: function (c) { return c.cmp === "gt" || c.cmp === "ge" ? [0, 3, 5, 10, 15] : [-20, -15, -10, -5, -3, 0]; } },
+    px: { n: [1, 2, 3, 4], d: function (c) { return c.cmp === "gt" || c.cmp === "ge" ? [0, 5, 10, 15, 20] : [0, -5, -10, -15, -20]; }, each: [true, false] },
+    eps: { q: [1, 2, 3, 4], k: function (c) { return c.cmp === "ge" || c.cmp === "gt" ? [1, 2, 3, 4] : [0, 1, 2, 3]; } },
+    trail: { p: [15, 20, 25, 30, 40, 50] },
+    hold: { m: [3, 6, 12, 18, 24, 36] },
+    entry: { g: [null, 30, 50, 100, 200], l: [null, 10, 15, 20, 30] }
+  };
+  var RGRID = { rev: { win: [6, 9, 12, 18, null], k: [2, 3, 4], y: [0, 5, 10] }, above: { r: [0, 5, 10], win: [6, 12, null] } };
+  var PNAME = { rev: { x: "月數 X", k: "至少 K 個月", y: "門檻 Y%" }, px: { n: "月數 N", d: "漲跌幅門檻 D%", each: "每月都跌" }, eps: { q: "季數 Q", k: "季數門檻 K" },
+    trail: { p: "回落 P%" }, hold: { m: "持有 M 月" }, entry: { g: "停利 G%", l: "停損 L%" } };
+  var RNAME = { rev: { win: "回補期限（月）", k: "營收回升 至少 K 個月", y: "營收回升 門檻 Y%" }, above: { r: "賣飛回補 高於賣價 R%", win: "回補期限（月）" } };
+  function paramList(spec) {
+    var list = [];
+    spec.groups.forEach(function (g, gi) {
+      g.conds.forEach(function (c, ci) {
+        var G = GRID[c.t]; if (!G) return;
+        Object.keys(G).forEach(function (k) { list.push({ gi: gi, ci: ci, k: k, label: CIRC[gi] + " " + BL[c.t].label + "：" + PNAME[c.t][k], vals: typeof G[k] === "function" ? G[k](c) : G[k] }); });
+      });
+    });
+    var R = RGRID[spec.rebuy.t];
+    if (R) Object.keys(R).forEach(function (k) { list.push({ gi: -1, k: k, label: "回補：" + RNAME[spec.rebuy.t][k], vals: R[k] }); });
+    return list;
+  }
+  function getP(spec, p) { return p.gi < 0 ? spec.rebuy[p.k] : spec.groups[p.gi].conds[p.ci][p.k]; }
+  function setP(spec, p, v) { var s = clone(spec); if (p.gi < 0) s.rebuy[p.k] = v; else s.groups[p.gi].conds[p.ci][p.k] = v; return Trades.normSpec(s); }
+  var fmtV = function (v, k) { return v === null ? (k === "win" ? "不限" : "不設") : v === true ? "是" : v === false ? "否" : String(v); };
+  function better(r, b) { return r.valid && (!b.valid || r.score > b.score + 1e-12); }
+  function optimize(rule, start, prog, done) {
+    var best = Trades.normSpec(start), bestR = score(rule, best), params = paramList(best), pass = 0, pi = 0, vi = 0, improved = false, evals = 0;
+    if (!params.length) return done(best, bestR, []);
+    (function step() {
+      var t0 = Date.now();
+      while (Date.now() - t0 < 60) {
+        if (pi >= params.length) {
+          pass++;
+          if (!improved || pass >= 3) return sens();
+          pi = 0; vi = 0; improved = false; params = paramList(best);
+        }
+        var p = params[pi];
+        if (vi >= p.vals.length) { pi++; vi = 0; continue; }
+        var cand = setP(best, p, p.vals[vi]); vi++;
+        var r = score(rule, cand); evals++;
+        if (better(r, bestR)) { best = cand; bestR = r; improved = true; }
+      }
+      prog("第 " + (pass + 1) + " 輪，已試 " + evals + " 組參數…"); setTimeout(step, 0);
+    })();
+    function sens() {
+      var ps = paramList(best), j = 0, rowsOut = [];
+      (function s2() {
+        var t0 = Date.now();
+        while (j < ps.length && Date.now() - t0 < 60) {
+          var p = ps[j], seen = {};
+          rowsOut.push({ p: p, best: getP(best, p), orig: p.gi < 0 ? (start.rebuy.t === best.rebuy.t ? start.rebuy[p.k] : undefined) : getP(start, p),
+            cells: p.vals.map(function (v) { var c = setP(best, p, v), key = specKey(c); var dup = seen[key]; seen[key] = 1; return { v: v, r: score(rule, c), dup: !!dup || getP(c, p) !== v }; }) });
+          j++;
+        }
+        prog("整理敏感度結果…");
+        if (j < ps.length) setTimeout(s2, 0); else done(best, bestR, rowsOut);
+      })();
+    }
+  }
+  var optState = null;   /* { key, best, bestR, origR, rows } */
+  function optKey() { return P.rule + "|" + specKey(draft); }
+  function renderOpt() {
+    var box = $("opt");
+    if (!MK) { box.innerHTML = "<p>這個頁面沒有 0050 資料，無法計算。</p>"; return; }
+    var h = "<p>對目前策略的賣出條件（買進 <b>" + P.rule + "</b>）逐一調整每個參數，其他參數固定，用全部 " + DATA.stocks.length + " 檔在<b>全期</b>與<b>截至 " + CUT + "</b> 兩段計算「比一直持有（年化，空手資金轉 0050）」，取<b>兩段平均</b>最高者；重複到不再改善為止（最多 3 輪）。全期賣出少於 " + MINS + " 次的參數視為訊號太少、不列入最佳。這是在同一批資料上挑參數，結果可能過度配適，請看兩段是否都好。</p>";
+    h += "<div class=\"row2\"><button type=\"button\" class=\"btn primary\" id=\"opt-run\">開始分析</button><span class=\"lbl\" id=\"opt-prog\"></span></div>";
+    if (optState && optState.key === optKey() || optState && optState.applied === optKey()) {
+      var o = optState, same = specKey(o.best) === specKey(o.start);
+      var line = function (lab, nm, r) { return "<tr><td class=\"l\">" + lab + "</td><td class=\"l\">" + esc(nm) + "</td><td>" + pa(r.full.etf) + "</td><td>" + pa(r.part.etf) + "</td><td><b>" + pa(r.score) + "</b></td><td>" + pa(r.full.cash) + "</td><td>" + r.full.sells + "</td><td>" + (r.full.exp * 100).toFixed(0) + "%</td></tr>"; };
+      h += "<div class=\"tbl-wrap\"><table class=\"ptbl\"><thead><tr><th class=\"l\"></th><th class=\"l\">組合</th><th>比持有（轉0050）全期</th><th>截至 " + CUT + "</th><th>兩段平均</th><th>比持有（現金）全期</th><th>賣出次數</th><th>在場率</th></tr></thead><tbody>" +
+        line("原參數", Trades.specName(o.start), o.origR) + line("最佳參數", Trades.specName(o.best), o.bestR) + "</tbody></table></div>";
+      h += "<div class=\"row2\">" + (same ? "<span class=\"lbl\">目前參數已經是這個搜尋範圍內的最佳值。</span>" : "<button type=\"button\" class=\"btn primary\" id=\"opt-apply\"" + (o.applied === optKey() ? " disabled" : "") + ">" + (o.applied === optKey() ? "已套用" : "套用最佳參數") + "</button><span class=\"lbl\">套用後可在「編輯組合」另存新組合。</span>") + "</div>";
+      h += "<p>敏感度（在最佳參數下，只改這一個參數；格內為兩段平均，滑鼠移上去看兩段）：<span class=\"vals\" style=\"display:inline-flex\"><span class=\"best\">最佳</span><span class=\"now\">原值</span><span class=\"bad\">賣出太少／無效</span></span></p>";
+      h += "<div class=\"tbl-wrap\"><table class=\"ptbl\"><tbody>" + o.rows.map(function (row) {
+        return "<tr><td class=\"l\">" + row.p.label + "</td><td class=\"l\"><div class=\"vals\">" + row.cells.filter(function (c) { return !c.dup; }).map(function (c) {
+          var k = [c.v === row.best ? "best" : "", c.v === row.orig ? "now" : "", c.r.valid ? "" : "bad"].join(" ");
+          return "<span class=\"" + k + "\" title=\"全期 " + pct(ann(c.r.full.etf)) + "、截至 " + CUT + " " + pct(ann(c.r.part.etf)) + "、全期賣出 " + c.r.full.sells + " 次\">" + fmtV(c.v, row.p.k) + "：" + pct(ann(c.r.score)) + "</span>";
+        }).join("") + "</div></td></tr>";
+      }).join("") + "</tbody></table></div>";
+    }
+    box.innerHTML = h;
+  }
+  $("opt").addEventListener("click", function (ev) {
+    var b = ev.target.closest("button"); if (!b || b.disabled) return;
+    if (b.id === "opt-run") {
+      b.disabled = true;
+      var start = Trades.normSpec(draft), key = optKey(), rule = P.rule;
+      optimize(rule, start, function (s) { var e = $("opt-prog"); if (e) e.textContent = s; }, function (best, bestR, rows) {
+        optState = { key: key, start: start, best: best, bestR: bestR, origR: score(rule, start), rows: rows, applied: null };
+        renderOpt();
+      });
+    }
+    if (b.id === "opt-apply" && optState) {
+      draft = clone(optState.best); optState.applied = optKey(); changed(true); renderOpt();
+    }
+  });
+
+  /* ---------- 組合比較：買進 A／B／C × 每個賣出組合 ---------- */
+  var cmpState = null;
+  function renderCmp() {
+    var box = $("cmp");
+    if (!MK) { box.innerHTML = "<p>這個頁面沒有 0050 資料，無法計算。</p>"; return; }
+    var h = "<p>每個策略（以及把它的賣出條件換成另外兩種買進策略）用全部 " + DATA.stocks.length + " 檔計算，依「比一直持有（年化，空手轉 0050）」兩段平均排序。點一列即可切換過去。計算方法與「資金效率」分析相同；時點是否勝過隨機，請看「買賣組合檢定」頁的客觀檢定。</p>";
+    h += "<div class=\"row2\"><button type=\"button\" class=\"btn primary\" id=\"cmp-run\">計算比較</button><span class=\"lbl\" id=\"cmp-prog\"></span></div>";
+    if (cmpState) {
+      h += "<div class=\"tbl-wrap\"><table class=\"ptbl\"><thead><tr><th>#</th><th class=\"l\">策略</th><th class=\"l\">買進×賣出條件</th><th>轉0050 全期</th><th>截至 " + CUT + "</th><th>兩段平均</th><th>現金 全期</th><th>現金 截至</th><th>在場率</th><th>交易數</th><th>賣出次數</th><th>勝率</th></tr></thead><tbody>" +
+        cmpState.map(function (x, i) {
+          var r = x.r, cur = stratKey(x.rule, x.spec) === stratKey(P.rule, draft);
+          return "<tr class=\"pick" + (cur ? " cur" : "") + "\" data-n=\"" + i + "\"><td>" + (i + 1) + "</td><td class=\"l\"><b>" + x.code + "</b></td><td class=\"l\">" + esc(x.name) + (r.valid ? "" : "（賣出太少）") + "</td><td>" + pa(r.full.etf) + "</td><td>" + pa(r.part.etf) + "</td><td><b>" + pa(r.score) + "</b></td><td>" + pa(r.full.cash) + "</td><td>" + pa(r.part.cash) + "</td><td>" + (r.full.exp * 100).toFixed(0) + "%</td><td>" + r.full.trades + "</td><td>" + r.full.sells + "</td><td>" + (r.full.win === null ? "—" : (r.full.win * 100).toFixed(0) + "%") + "</td></tr>";
+        }).join("") + "</tbody></table></div>";
+    }
+    box.innerHTML = h;
+  }
+  $("cmp").addEventListener("click", function (ev) {
+    var b = ev.target.closest("button");
+    if (b && b.id === "cmp-run" && !b.disabled) {
+      b.disabled = true;
+      var seen = {}, jobs = [], list = allCombos().map(function (c) { return { id: c.id, code: c.code, rule: c.rule, spec: c.spec }; });
+      if (dirty) list.push({ id: null, code: "編輯中", rule: P.rule, spec: Trades.normSpec(draft), draft: true });
+      list.forEach(function (it) {
+        ["A", "B", "C"].forEach(function (rule) {
+          var k = stratKey(rule, it.spec); if (seen[k]) return; seen[k] = 1;
+          var own = allCombos().filter(function (c) { return stratKey(c.rule, c.spec) === k; })[0];
+          jobs.push({ rule: rule, spec: it.spec, id: own ? own.id : null, code: own ? own.code : rule + "×（" + it.code + " 的賣出）", name: rule + "×" + Trades.specName(it.spec), draft: !own && it.draft && rule === it.rule });
+        });
+      });
+      var i = 0;
+      (function step() {
+        var t0 = Date.now();
+        while (i < jobs.length && Date.now() - t0 < 60) { jobs[i].r = score(jobs[i].rule, jobs[i].spec); i++; }
+        var e = $("cmp-prog"); if (e) e.textContent = "已完成 " + i + "／" + jobs.length;
+        if (i < jobs.length) return setTimeout(step, 0);
+        cmpState = jobs.sort(function (a, b) { return (b.r.valid - a.r.valid) || (b.r.score - a.r.score); });
+        renderCmp();
+      })();
+      return;
+    }
+    var tr = ev.target.closest("tr.pick");
+    if (tr) { var it = cmpState[+tr.dataset.n]; if (it.id) selectCombo(it.id); else { P.rule = it.rule; savePrefs(); draft = clone(it.spec); renderEditor(); render(); } renderCmp(); }
+  });
+  /* 三個工具按鈕：展開／收合 */
+  [["ed-toggle", "ed", "編輯策略", null], ["opt-toggle", "opt", "參數最佳化", renderOpt], ["cmp-toggle", "cmp", "策略比較", renderCmp]].forEach(function (x) {
+    $(x[0]).addEventListener("click", function () {
+      var el = $(x[1]), open = el.hidden; el.hidden = !open;
+      this.setAttribute("aria-expanded", String(open)); this.textContent = x[2] + (open ? " ▴" : " ▾");
+      if (open && x[3]) x[3]();
+    });
+  });
 
   var S, RES;
   /* 最近 4 季各季單季EPS 與去年同季比較，例：2026Q3↓ Q2↓ Q1↑ 2025Q4↑ */
@@ -272,11 +668,23 @@ td.reason { text-align: left; color: var(--ink2); font-size: .8rem; }
       var pk = el.querySelector(".pick"); if (pk) pk.textContent = on ? "● 目前選用" : "點選套用";
     });
     S = DATA.stocks.filter(function (s) { return s.id === P.stock; })[0];
-    RES = Trades.run(S.rows, S.start, P.rule, 3, P.exit, S.daily);
-    $("exit-note").innerHTML = EXIT_TEXT[P.exit];
+    RES = Trades.run(S.rows, S.start, P.rule, 3, draft, S.daily);
+    var sp = RES.spec;
+    var curC = findCombo(P.combo) || BUILTIN;
+    dirty = isDirty();
+    $("exit-note").innerHTML = "<b>" + curC.code + (curC.label ? " " + curC.label : "") + (dirty ? "（修改中）" : "") + "</b>　<b>買進：</b>策略 " + P.rule + "　<b>賣出：</b>" + (sp.groups.length ? sp.groups.map(function (g, gi) { return "<span style=\"color:" + GC[gi] + ";font-weight:700\">" + CIRC[gi] + "</span> " + Trades.describeGroup(g); }).join("　<b>或</b>　") : "（沒有賣出條件，買進後一直持有）") +
+      "。<b>回補：</b>" + Trades.describeRebuy(sp.rebuy) + "。";
+    $("g-legend").innerHTML = sp.groups.map(function (g, gi) { return "<span><svg width=\"14\" height=\"14\" viewBox=\"-7 -7 14 14\"><path d=\"M0,6 L6,-5 L-6,-5 Z\" fill=\"" + GC[gi] + "\"/></svg>賣出 " + CIRC[gi] + "</span>"; }).join("");
+    $("dirty").textContent = dirty ? "（已修改，尚未儲存）" : "";
     $("span").textContent = S.rows[S.start].m + " ~ " + S.rows[S.rows.length - 1].m;
-    $("chart-title").textContent = S.name + " " + S.id + "：月收盤價與買進策略 " + P.rule + " 的買賣點";
+    $("chart-title").textContent = S.name + " " + S.id + "：月收盤價與策略 " + curC.code + (dirty ? "（修改中）" : "") + "（" + P.rule + " 買進）的買賣點";
+    if (MK) {
+      var pf = score(P.rule, draft), an = function (v) { var x = (Math.exp(v) - 1) * 100; return (x > 0.05 ? "+" : x < -0.05 ? "−" : "") + Math.abs(x).toFixed(1) + "%"; };
+      $("perf").innerHTML = "全部 " + DATA.stocks.length + " 檔、比一直持有（年化，空手轉 0050）：全期 <b>" + an(pf.full.etf) + "</b>、截至 " + CUT + " <b>" + an(pf.part.etf) + "</b>、兩段平均 <b>" + an(pf.score) + "</b>｜空手放現金：全期 <b>" + an(pf.full.cash) + "</b>｜在場率 <b>" + (pf.full.exp * 100).toFixed(0) + "%</b>｜全期賣出 <b>" + pf.full.sells + "</b> 次" + (pf.valid ? "" : "（賣出太少）");
+    }
     kpis(); draw(); table();
+    if (!$("opt").hidden) renderOpt();
+    if (!$("cmp").hidden && cmpState) renderCmp();
   }
 
   function afterText() {
@@ -304,7 +712,7 @@ td.reason { text-align: left; color: var(--ink2); font-size: .8rem; }
     var el = $("chart"), W = Math.max(340, el.clientWidth), narrow = W < 600;
     var rows = S.rows, M = RES.months, n = M.length;
     var l = narrow ? 44 : 56, r = 14, t = 18, ph = narrow ? 250 : 340, gap = 30, bh = 14;
-    var NR = 4, ribbonTop = t + ph + gap, H = ribbonTop + bh * NR + 3 * (NR - 1) + 30;
+    var NR = 3, ribbonTop = t + ph + gap, H = ribbonTop + bh * NR + 3 * (NR - 1) + 30;
     var x = function (k) { return l + k * (W - l - r) / (n - 1); }, step = (W - l - r) / (n - 1);
     /* 賣出位置：觀察日成交＝該月；盤中停損＝上一個觀察日與本月觀察日之間，依交易日比例 */
     var sellX = function (k, frac) { return frac === null || frac === undefined || frac >= 1 ? x(k) : x(k - 1 + frac); };
@@ -349,29 +757,33 @@ td.reason { text-align: left; color: var(--ink2); font-size: .8rem; }
     M.forEach(function (m, k) {
       var cx = x(k), py = y(m.close);
       if (m.buySig || m.rebuy) s += tri(cx, py + 15, true, "var(--buy)", m.action === "buy", "");
+      var gh = m.action === "sell" ? (m.sellGroups || []) : (m.groupHits || []), multi = RES.spec.groups.length > 1;
+      var gcol = gh.length ? GC[gh[0]] : "var(--sell)";
+      var gnum = function (gx, gy) { return multi && gh.length ? "<text x=\"" + gx + "\" y=\"" + gy + "\" text-anchor=\"middle\" style=\"font-size:14px;font-weight:700\">" + gh.map(function (g) { return "<tspan style=\"fill:" + GC[g] + "\">" + CIRC[g] + "</tspan>"; }).join("") + "</text>" : ""; };
       if (m.action === "sell") {
         var sx = sellX(k, m.exitFrac), sy = y(m.exitPx);
-        if (m.exitFrac < 1) s += "<circle cx=\"" + sx + "\" cy=\"" + sy + "\" r=\"3\" fill=\"var(--sell)\"/>";
-        s += tri(sx, sy - 15, false, "var(--sell)", true, "");
-      } else if (m.sellSig) s += tri(cx, py - 15, false, "var(--sell)", false, "");
+        if (m.exitFrac < 1) s += "<circle cx=\"" + sx + "\" cy=\"" + sy + "\" r=\"3\" fill=\"" + gcol + "\"/>";
+        s += tri(sx, sy - 15, false, gcol, true, "") + gnum(sx, sy - 40);
+      } else if (m.sellSig) s += tri(cx, py - 15, false, gcol, false, "") + gnum(cx, py - 26);
     });
     /* 實際成交的價格標籤 */
     M.forEach(function (m, k) {
       if (m.action) {
         var up = m.action === "buy", px = up ? m.close : m.exitPx, lx = up ? x(k) : sellX(k, m.exitFrac), ty = up ? y(px) + 34 : y(px) - 26;
-        s += "<text class=\"lab\" x=\"" + lx + "\" y=\"" + ty + "\" text-anchor=\"middle\" style=\"fill:" + (up ? "var(--buy)" : "var(--sell)") + ";font-weight:700\">" + (up ? (m.rebuy ? "回補 " : "買 ") : "賣 ") + (Math.round(px * 100) / 100) + "</text>";
+        s += "<text class=\"lab\" x=\"" + lx + "\" y=\"" + ty + "\" text-anchor=\"middle\" style=\"fill:" + (up ? "var(--buy)" : (m.sellGroups && m.sellGroups.length ? GC[m.sellGroups[0]] : "var(--sell)")) + ";font-weight:700\">" + (up ? (m.rebuy ? "回補 " : "買 ") : "賣 ") + (Math.round(px * 100) / 100) + "</text>";
       }
     });
     /* 狀態列 */
-    var rowsLab = [["EPS 趨勢", function (m, k) { var tr = rows[S.start + k].trend; return [tr === "U" ? "var(--st-u)" : tr === "D" ? "var(--st-d)" : "var(--st-m)", tr === "U" ? "↑" : tr === "D" ? "↓" : ""]; }],
-                   ["近兩季 EPS", function (m, k) { var ys = rows[S.start + k].yoyS || ""; var a = ys.slice(0, 2);
+    var rowsLab = [["EPS（S1）", function (m, k) { var ys = rows[S.start + k].yoyS || ""; var a = ys.slice(0, 2);
                      return [a === "DD" ? "var(--st-d)" : a === "UU" ? "var(--st-u)" : "var(--st-m)", ""]; }],
-                   ["營收衰退", function (m, k) { var st = revState(rows[S.start + k]);
+                   ["營收（S2）", function (m, k) { var st = revState(rows[S.start + k]);
                      return [st === "D" ? "var(--st-d)" : st === "U" ? "var(--st-u)" : "var(--st-m)", ""]; }],
-                   ["股價", function (m) { var t = Trades.PTH; return [m.pc > t ? "var(--st-u)" : m.pc < -t ? "var(--st-d)" : "var(--st-m)", ""]; }]];
+                   ["股價（S3）", function (m, k) { var i = S.start + k; if (i < 2) return ["var(--st-m)", ""];
+                     var c0 = rows[i].close, c1 = rows[i - 1].close, c2 = rows[i - 2].close, ch = c0 / c2 - 1;
+                     return [c0 < c1 && c1 < c2 && ch < -0.10 ? "var(--st-d)" : c0 > c1 && c1 > c2 && ch > 0.10 ? "var(--st-u)" : "var(--st-m)", ""]; }]];
     rowsLab.forEach(function (rl, j) {
       var yy = ribbonTop + j * (bh + 3);
-      s += "<text class=\"lab\" x=\"" + (l - 6) + "\" y=\"" + (yy + 11) + "\" text-anchor=\"end\">" + (narrow ? ["EPS", "近2季", "營收", "股價"][j] : rl[0]) + "</text>";
+      s += "<text class=\"lab\" x=\"" + (l - 6) + "\" y=\"" + (yy + 11) + "\" text-anchor=\"end\">" + (narrow ? ["EPS", "營收", "股價"][j] : rl[0]) + "</text>";
       M.forEach(function (m, k) {
         var c = rl[1](m, k);
         s += "<rect x=\"" + (x(k) - step / 2 + 0.5) + "\" y=\"" + yy + "\" width=\"" + Math.max(1, step - 1) + "\" height=\"" + bh + "\" fill=\"" + c[0] + "\"/>";
@@ -379,7 +791,7 @@ td.reason { text-align: left; color: var(--ink2); font-size: .8rem; }
     });
     var ry = ribbonTop + NR * (bh + 3) + 14;
     M.forEach(function (m, k) {
-      if (m.action) s += "<line x1=\"" + x(k) + "\" x2=\"" + x(k) + "\" y1=\"" + (ribbonTop - 4) + "\" y2=\"" + (ry - 10) + "\" stroke=\"" + (m.action === "buy" ? "var(--buy)" : "var(--sell)") + "\" stroke-width=\"2\"/>";
+      if (m.action) s += "<line x1=\"" + x(k) + "\" x2=\"" + x(k) + "\" y1=\"" + (ribbonTop - 4) + "\" y2=\"" + (ry - 10) + "\" stroke=\"" + (m.action === "buy" ? "var(--buy)" : (m.sellGroups && m.sellGroups.length ? GC[m.sellGroups[0]] : "var(--sell)")) + "\" stroke-width=\"2\"/>";
     });
     s += "<line class=\"cross\" y1=\"" + t + "\" y2=\"" + (ry - 10) + "\" stroke=\"var(--ink2)\" visibility=\"hidden\"/>";
     s += "<rect class=\"hit\" x=\"" + l + "\" y=\"0\" width=\"" + (W - l - r) + "\" height=\"" + H + "\" fill=\"transparent\"/></svg><div class=\"tip\" hidden></div>";
@@ -391,7 +803,8 @@ td.reason { text-align: left; color: var(--ink2); font-size: .8rem; }
       var k = Math.max(0, Math.min(n - 1, Math.round((px - l) / step))), m = M[k], row = rows[S.start + k], cx = x(k);
       cross.setAttribute("x1", cx); cross.setAttribute("x2", cx); cross.setAttribute("visibility", "visible");
       var rr = function (a, b) { return "<div class=\"r\"><span>" + a + "</span><span class=\"num\">" + b + "</span></div>"; };
-      var act = m.action === "buy" ? "<span style=\"color:var(--buy)\">▲ " + (m.rebuy ? "回補買進（" + m.reason + "）" : "買進") + "</span>" + (m.condReason ? "（同月也符合賣出條件）" : "") : m.action === "sell" ? "<span style=\"color:var(--sell)\">▼ 賣出 " + m.exitDate + "（" + m.reason + "）</span>"
+      var scol = m.sellGroups && m.sellGroups.length ? GC[m.sellGroups[0]] : "var(--sell)";
+      var act = m.action === "buy" ? "<span style=\"color:var(--buy)\">▲ " + (m.rebuy ? "回補買進（" + m.reason + "）" : "買進") + "</span>" + (m.condReason ? "（同月也符合賣出條件）" : "") : m.action === "sell" ? "<span style=\"color:" + scol + "\">▼ 賣出 " + m.exitDate + "（" + m.reason + "）</span>"
         : m.buySig && m.sellSig ? "△ 買訊（已持有）＋▽ 符合賣出條件（" + m.condReason + "）" : m.buySig ? "△ 買訊（已持有，不動作）" : m.sellSig ? "▽ 符合賣出條件（" + m.condReason + "），空手不動作" : (m.holding ? "持有中" : "空手");
       tip.innerHTML = "<div class=\"t\">" + m.m + "　" + act + "</div>" + rr("收盤價", m.close) +
         rr("EPS 趨勢", row.yoyUp === null ? "資料不足" : row.yoyUp + "/4 季成長（" + TR[row.trend] + "）") +
@@ -400,7 +813,12 @@ td.reason { text-align: left; color: var(--ink2); font-size: .8rem; }
         rr("近 2 個月股價", S.start + k >= 2 ? pct(S.rows[S.start + k].close / S.rows[S.start + k - 2].close - 1) : "—") +
         rr("近 3 月營收年增", revText(row)) +
         rr("股價 3 個月", "<span class=\"" + cls(m.pc) + "\">" + pct(m.pc) + "</span>") +
-        rr("前一期 → 本期", ST(m.prev) + " → " + ST(m.cur) + (P.rule !== "A" ? "（" + P.rule + " 的前一期只看股價）" : ""));
+        rr("前一期 → 本期", ST(m.prev) + " → " + ST(m.cur) + (P.rule !== "A" ? "（" + P.rule + " 的前一期只看股價）" : "")) +
+        RES.spec.groups.map(function (g, gi) {
+          var st = (m.gs || [])[gi] || [false, []];
+          return "<div class=\"g\"><b style=\"color:" + GC[gi] + "\">" + CIRC[gi] + " " + (st[0] ? "成立" : "不成立") + "</b>（" + (g.op === "or" ? "任一" : "全部") + "）<br>" +
+            g.conds.map(function (c, ci) { var pos = Trades.BLOCKS[c.t].pos && !m.holding; return "<span class=\"" + (st[1][ci] ? "ok" : "no") + "\">" + (st[1][ci] ? "✓ " : pos ? "－ " : "✗ ") + "</span>" + Trades.describeCond(c) + (pos ? "（需持倉）" : ""); }).join("<br>") + "</div>";
+        }).join("");
       tip.hidden = false;
       var scale = rect.width / W, left = cx * scale + 14;
       if (left + tip.offsetWidth > rect.width) left = cx * scale - tip.offsetWidth - 14;
@@ -422,7 +840,7 @@ td.reason { text-align: left; color: var(--ink2); font-size: .8rem; }
     }).join("") + "</tbody>";
   }
 
-  render();
+  selectCombo(P.combo);
   var rt; window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(draw, 120); });
 })();
 </script>
