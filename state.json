@@ -1,76 +1,60 @@
 {
  "processed": "2026-11",
- "updated": "2026-12-15",
+ "updated": "2026-12-16",
  "events": [
-  {
-   "id": "6285",
-   "name": "啟碁",
-   "date": "2026-12-15",
-   "close": 211.5,
-   "first": true,
-   "k": 1
-  },
   {
    "id": "4107",
    "name": "邦特",
-   "date": "2026-12-15",
+   "date": "2026-12-16",
    "close": 104.5,
-   "first": false,
-   "k": 2
-  },
-  {
-   "id": "6231",
-   "name": "系微",
-   "date": "2026-12-15",
-   "close": 198,
    "first": false,
    "k": 2
   },
   {
    "id": "2308",
    "name": "台達電",
-   "date": "2026-12-15",
-   "close": 919,
+   "date": "2026-12-16",
+   "close": 971,
    "first": true,
    "k": 1
   },
   {
    "id": "2382",
    "name": "廣達",
-   "date": "2026-12-15",
-   "close": 258.5,
+   "date": "2026-12-16",
+   "close": 264,
    "first": true,
    "k": 1
   },
   {
    "id": "2360",
    "name": "致茂",
-   "date": "2026-12-15",
-   "close": 941,
+   "date": "2026-12-16",
+   "close": 930,
    "first": true,
    "k": 1
   },
   {
    "id": "2368",
    "name": "金像電",
-   "date": "2026-12-15",
-   "close": 623,
+   "date": "2026-12-16",
+   "close": 653,
    "first": false,
    "k": 2
   },
   {
    "id": "2449",
    "name": "京元電子",
-   "date": "2026-12-15",
-   "close": 151,
+   "date": "2026-12-16",
+   "close": 156.5,
    "first": false,
    "k": 2
   },
   {
    "id": "3665",
    "name": "貿聯-KY",
-   "date": "2026-12-15",
-   "close": 1230,
+   "date": "2026-12-16",
+   "close": 1260,
    "first": false,
    "k": 2
   }
@@ -147,7 +131,7 @@
   "full": true,
   "final_full": false,
   "final": false,
-  "last": "2026-12-15"
+  "last": "2026-12-16"
  },
  "ledger": {}
 }
