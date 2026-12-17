@@ -1,60 +1,52 @@
 {
- "processed": "2026-11",
- "updated": "2026-12-16",
+ "processed": "2026-12",
+ "updated": "2026-12-17",
  "events": [
-  {
-   "id": "4107",
-   "name": "邦特",
-   "date": "2026-12-16",
-   "close": 104.5,
-   "first": false,
-   "k": 2
-  },
   {
    "id": "2308",
    "name": "台達電",
-   "date": "2026-12-16",
-   "close": 971,
+   "date": "2026-12-17",
+   "close": 1035,
    "first": true,
    "k": 1
   },
   {
    "id": "2382",
    "name": "廣達",
-   "date": "2026-12-16",
-   "close": 264,
+   "date": "2026-12-17",
+   "close": 270.5,
    "first": true,
    "k": 1
   },
   {
    "id": "2360",
    "name": "致茂",
-   "date": "2026-12-16",
-   "close": 930,
+   "date": "2026-12-17",
+   "close": 1020,
    "first": true,
    "k": 1
   },
   {
    "id": "2368",
    "name": "金像電",
-   "date": "2026-12-16",
-   "close": 653,
+   "date": "2026-12-17",
+   "close": 718,
    "first": false,
    "k": 2
   },
   {
    "id": "2449",
    "name": "京元電子",
-   "date": "2026-12-16",
-   "close": 156.5,
+   "date": "2026-12-17",
+   "close": 172,
    "first": false,
    "k": 2
   },
   {
    "id": "3665",
    "name": "貿聯-KY",
-   "date": "2026-12-16",
-   "close": 1260,
+   "date": "2026-12-17",
+   "close": 1330,
    "first": false,
    "k": 2
   }
@@ -129,9 +121,63 @@
    "3665": "2026-12-15"
   },
   "full": true,
-  "final_full": false,
-  "final": false,
-  "last": "2026-12-16"
+  "final_full": true,
+  "final": true,
+  "last": "2026-12-17"
  },
- "ledger": {}
+ "ledger": {
+  "2026-12": {
+   "updated": "2026-12-17",
+   "buys": [
+    {
+     "id": "2308",
+     "name": "台達電",
+     "date": "2026-12-17",
+     "close": 1035,
+     "first": true,
+     "k": 1
+    },
+    {
+     "id": "2382",
+     "name": "廣達",
+     "date": "2026-12-17",
+     "close": 270.5,
+     "first": true,
+     "k": 1
+    },
+    {
+     "id": "2360",
+     "name": "致茂",
+     "date": "2026-12-17",
+     "close": 1020,
+     "first": true,
+     "k": 1
+    },
+    {
+     "id": "2368",
+     "name": "金像電",
+     "date": "2026-12-17",
+     "close": 718,
+     "first": false,
+     "k": 2
+    },
+    {
+     "id": "2449",
+     "name": "京元電子",
+     "date": "2026-12-17",
+     "close": 172,
+     "first": false,
+     "k": 2
+    },
+    {
+     "id": "3665",
+     "name": "貿聯-KY",
+     "date": "2026-12-17",
+     "close": 1330,
+     "first": false,
+     "k": 2
+    }
+   ]
+  }
+ }
 }
